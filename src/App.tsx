@@ -3,7 +3,7 @@ import { verifyOfflineCache } from './offlineStatus';
 import { NavTab, Language } from './types/sentinel';
 import { Navbar } from './components/Navbar';
 import { CommandCenter } from './components/CommandCenter';
-import { SurvivalLLM } from './components/SurvivalLLM';
+import { LocalAssistant } from './components/LocalAssistant';
 import { TacticalMap } from './components/TacticalMap';
 import { DeployExporter } from './components/DeployExporter';
 import { StockManager } from './components/StockManager';
@@ -83,8 +83,8 @@ export default function App() {
             : (isFr ? 'Hors-ligne non vérifié' : 'Offline not verified')}</strong>
           {' · '}{online ? (isFr ? 'Réseau détecté' : 'Network detected') : (isFr ? 'Sans connexion' : 'Offline')}
           <p className="mt-1 text-zinc-300">{isFr
-            ? 'Le fond de carte simplifié est intégré. La carte détaillée, les téléchargements et le modèle IA peuvent demander une connexion ou une préparation.'
-            : 'The simplified map is included. Detailed maps, downloads and the AI model may need a connection or separate setup.'}</p>
+            ? 'Le fond de carte simplifié est intégré. La carte détaillée et les téléchargements peuvent demander une connexion ou une préparation.'
+            : 'The simplified map is included. Detailed maps and downloads may need a connection or separate setup.'}</p>
         </div>
 
         {currentTab === 'command-center' && (
@@ -104,7 +104,7 @@ export default function App() {
         )}
 
         {currentTab === 'survival-llm' && (
-          <SurvivalLLM language={language} onNavigate={setCurrentTab} />
+          <LocalAssistant language={language} onNavigate={setCurrentTab} />
         )}
 
         {currentTab === 'blackout' && (

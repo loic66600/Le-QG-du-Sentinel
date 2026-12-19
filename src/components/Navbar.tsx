@@ -79,8 +79,8 @@ export const Navbar: React.FC<NavbarProps> = ({
     },
     {
       id: 'survival-llm',
-      label: isFr ? 'Assistant IA' : 'AI assistant',
-      shortLabel: isFr ? 'IA' : 'AI',
+      label: isFr ? 'Assistant local' : 'Local assistant',
+      shortLabel: 'Assistant',
       icon: <Sparkles className="w-4 h-4 shrink-0" />
     },
     {

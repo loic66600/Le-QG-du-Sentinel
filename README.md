@@ -13,8 +13,8 @@
 1. Ouvrez la version du QG que vous comptez utiliser, **sur chaque appareil**. Sur téléphone, ajoutez-la à l’écran d’accueil via **Installer** si le navigateur le propose.
 2. Attendez l’indication **Application prête hors connexion**. Dans **Installer**, utilisez **Préparer le hors-ligne** si le cache n’est pas encore vérifié.
 3. Ouvrez **Carte → Carte hors ligne**. Le fond administratif simplifié inclut la métropole et l’outre-mer. Vous pouvez cadrer un département ou une collectivité sans recevoir de tuiles en ligne. Les rues, les itinéraires et l’actualisation des repères ne font pas partie de ce fond.
-4. Si vous avez besoin de documents supplémentaires ou de la carte détaillée de votre zone, téléchargez-les séparément dans un outil qui autorise la consultation hors ligne, et vérifiez que les fichiers s’ouvrent. Sur ordinateur, si vous souhaitez utiliser un modèle IA local, installez votre moteur compatible et téléchargez le modèle à l’avance ; il n’est pas fourni avec le QG.
-5. Activez le **mode avion**, fermez le QG, puis relancez-le. Vérifiez la carte, vos réserves et les documents dont vous aurez besoin. Recommencez après une mise à jour ou si le navigateur efface les données du site.
+4. Si vous avez besoin de documents supplémentaires ou de la carte détaillée de votre zone, téléchargez-les séparément dans un outil qui autorise la consultation hors ligne, et vérifiez que les fichiers s’ouvrent. L’assistant local intégré oriente vers les rubriques du QG sans serveur ni modèle à télécharger. Il ne génère pas de conseils.
+5. Activez le **mode avion**, fermez le QG, puis relancez-le. Vérifiez la carte, vos réserves, l’assistant local (par exemple « panne de courant ») et les documents dont vous aurez besoin. Recommencez après une mise à jour ou si le navigateur efface les données du site.
 
 Le fond intégré donne des repères géographiques généraux. Il ne garantit ni l’actualité des points affichés ni leur disponibilité. Pour les données cartographiques : [Contours administratifs, édition 2026](https://www.data.gouv.fr/datasets/contours-administratifs), data.gouv.fr / IGN, [ODbL](https://opendatacommons.org/licenses/odbl/1-0/). Le [GeoJSON d’origine](https://contours-administratifs-files.data.gouv.fr/2026/geojson/departements-1000m.geojson) est fourni sans modification dans `public/maps/`. Le fond détaillé optionnel en ligne provient d’OpenStreetMap.
 
@@ -44,7 +44,7 @@ Le fond intégré donne des repères géographiques généraux. Il ne garantit n
      6. Noyade & Hypothermie d'immersion (5 insufflations initiales)
      7. Coup de chaud / Hyperthermie maligne
      8. Piqûre d'hyménoptère ou Morsure de vipère (Immobilisation sans garrot ni succion)
-   - **💊 Référentiel Médicaments Hors-Ligne & Croisement Allergies Familiales** : posologies adultes/enfants, doses maximales, contre-indications et détection automatique des conflits avec la fiche médicale familiale.
+   - **Référentiel documentaire de santé** : distinct de l’assistant local et à relire avant diffusion commerciale. Ne fournit pas d’avis personnalisé.
    - **🧭 Matrice Décisionnelle d'Évacuation vs Confinement** : arbre de décision pondéré sur 8 critères + table des risques de mortalité en Micromorts.
    - **🚨 Balise SOS Acoustique (750 Hz CW) & Optique Plein Écran + Traducteur Morse**.
    - **🎒 Check-list Sac d'Évacuation 72h & Calculateur d'Eau / Calories & Dosage Chlore/Javel**.
@@ -56,7 +56,7 @@ Le fond intégré donne des repères géographiques généraux. Il ne garantit n
 
 4. **📲 Installation sur Téléphone en Cas de Coupure Internet (`Installer sur Téléphone`)**
    - **Application Mobile PWA Hors-Ligne** installable sur l'écran d'accueil Android et iPhone (`manifest.webmanifest` + Service Worker).
-   - **Générateur d'Application Mobile Autonome en 1 seul fichier (`Le-QG-du-Sentinel-Mobile-Autonome.html`)** : embarque les 8 Secours, les Points d'Eau & Hôpitaux de France, les Médicaments, le guide Blackout, la Fiche Familiale et la Balise SOS 750 Hz dans un fichier unique transférable par Bluetooth, câble USB ou AirDrop sans Internet.
+   - **Export HTML autonome** distinct de l’application installable, sans fiche familiale ni réserves personnelles. L’ouverture sur de vrais appareils Android et iPhone reste à valider.
    - **Partage Wi-Fi Local (`LAN`)** automatique entre le PC et les téléphones du foyer.
 
 5. **⚡ Survie Sans Électricité & Résilience Blackout (`Blackout`)**
@@ -65,8 +65,8 @@ Le fond intégré donne des repères géographiques généraux. Il ne garantit n
 
 6. **⚙️ Paramètres, Moniteur Système Temps Réel & Téléchargement Modèles IA (`Paramètres`)**
    - **Moniteur Ressources Système en Temps Réel** : Processeur (CPU), Mémoire RAM, Alimentation/Batterie et État Réseau.
-   - **Fiche Médicale & Mémoire Familiale d'Urgence** injectée automatiquement dans l'Assistant IA de Survie.
-   - **Téléchargement Direct des Modèles IA Recommandés** : installation en 1 clic via l'API locale Ollama avec barre de progression en direct, téléchargement direct des fichiers `.GGUF` (Llama 3.2 3B, IBM Granite 3.1 8B, Qwen 2.5 14B) et générateur de script `.BAT` automatique.
+   - **Fiche familiale** conservée dans ce navigateur et non transmise à l’assistant local.
+   - **Options Ollama avancées** dans les réglages, séparées de l’assistant local. Aucun modèle génératif n’est fourni avec la recette mobile.
 
 ---
 
