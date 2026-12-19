@@ -26,9 +26,9 @@ Le fond intégré donne des repères géographiques généraux. Il ne garantit n
 
 1. **🗺️ Cartographie Tactique & Régions de France (`Carte France`)**
    - Menu déroulant des **13 régions métropolitaines de France** (+ vue nationale).
-   - **Recensement vérifié (0 point fictif)** :
-     - **💧 Eau Potable** : bornes-fontaines communales, sources captées contrôlées, puits artésiens dans les villes, bourgs ruraux et villages de France.
-     - **🚰 Eau Non Potable / Brute à traiter** : lavoirs communaux, puits ruraux, fontaines non chlorées, résurgences karstiques et lacs de retenue avec consignes de filtration et d'ébullition.
+   - **Repères indicatifs : disponibilité et qualité de l’eau à confirmer sur place** :
+     - **💧 Points signalés comme potables** : vérifiez la signalisation locale ou les consignes officielles avant de boire.
+     - **🚰 Points d’eau brute ou de statut inconnu** : ne les considérez pas comme potables.
      - **🏥 Hôpitaux & Cliniques** : CHU, Centres Hospitaliers régionaux, hôpitaux d'instruction des armées (HIA) et cliniques disposant d'urgences 24h/24.
    - **Regroupement progressif au zoom (`Clusters Zoom`)** : affiche le décompte `💧 Potable · 🚰 Non Potable · 🏥 Soins` par zone et dégroupe automatiquement les points lorsque vous zoomez.
    - **Scanner OpenStreetMap (Overpass API) avec cache local persistant** : bouton `💧🚰🏥 Recenser Villages & Zone (OSM)` pour aspirer et sauvegarder hors-ligne toutes les fontaines, puits, sources et cliniques d'une zone.
@@ -56,7 +56,7 @@ Le fond intégré donne des repères géographiques généraux. Il ne garantit n
 
 4. **📲 Installation sur Téléphone en Cas de Coupure Internet (`Installer sur Téléphone`)**
    - **Application Mobile PWA Hors-Ligne** installable sur l'écran d'accueil Android et iPhone (`manifest.webmanifest` + Service Worker).
-   - **Export HTML autonome** distinct de l’application installable, sans fiche familiale ni réserves personnelles. L’ouverture sur de vrais appareils Android et iPhone reste à valider.
+   - **Fiche de poche HTML expérimentale** : export distinct, sans données personnelles. Le mode « Carte/Eau » de cet export est une liste de repères et de coordonnées, pas la carte intégrée. L’assistant local et la bibliothèque des 16 guides sont dans l’application installable, pas dans cet export. L’ouverture du HTML sur Android et iPhone reste à tester.
    - **Partage Wi-Fi Local (`LAN`)** automatique entre le PC et les téléphones du foyer.
 
 5. **⚡ Survie Sans Électricité & Résilience Blackout (`Blackout`)**
