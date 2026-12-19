@@ -12,5 +12,7 @@ Cette branche est destinée à la recette. Ne pas publier ni utiliser de donnée
 1. Construire avec Node 24 : `npm ci`, `npm run lint`, `npm run build`.
 2. Tester le résultat compilé en HTTPS sur Chrome Android et Safari iPhone : ouvrir avec réseau, préparer le hors-ligne, passer en mode avion, fermer puis rouvrir ; constater le résultat pour l’accueil, la carte, les fiches, les réserves et l’assistant local.
 3. Distinguer l’application installable de l’export HTML : vérifier sur les mêmes appareils que le fichier annoncé dans le pack se télécharge et s’ouvre réellement sans connexion. Ne promettre que ce qui a été testé.
-4. Relire les fiches de secours et les références des repères. Le QG est un outil de préparation, pas un service d’urgence ni un avis médical. Aucun modèle génératif n’est intégré ; la carte détaillée demande une connexion.
+4. Vérifier séparément les guides intégrés en mode avion, les PDF achevés dans Fichiers et les archives ZIM déjà téléchargées dans Kiwix. Le catalogue externe exige une connexion. Relire les fiches de secours et les références des repères. Le QG est un outil de préparation, pas un service d’urgence ni un avis médical. Aucun modèle génératif n’est intégré ; la carte détaillée demande une connexion.
 5. Signaler les écarts qui empêchent l’utilisation en mode avion. Pas de version commerciale annoncée ni de fusion avant revue.
+
+Revue Muse : accord sur l’orientation générale, pas de feu vert pour main tant que l’application installable et le fichier autonome du pack n’ont pas été testés séparément sur Android et iPhone. Consigner appareil, navigateur, étapes et résultat.

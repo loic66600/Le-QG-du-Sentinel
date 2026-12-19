@@ -63,16 +63,6 @@ interface CustomUserDoc {
   content: string;
 }
 
-interface KiwixRemoteEntry {
-  id: string;
-  title: string;
-  summary: string;
-  language: string;
-  updated: string;
-  sizeMb: number;
-  downloadUrl: string;
-}
-
 const STORAGE_KEY_INSTALLED = 'sentinel_supply_depot_installed_v2';
 const STORAGE_KEY_CUSTOM_DOCS = 'sentinel_custom_user_docs_v1';
 
@@ -154,13 +144,6 @@ export const DeployExporter: React.FC<DeployExporterProps> = ({ language }) => {
   const [activePackModal, setActivePackModal] = useState<SupplyDepotPack | null>(null);
   const [readerFontSize, setReaderFontSize] = useState<'sm' | 'base' | 'lg'>('base');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
-
-  // Live Kiwix OPDS API Search State
-  const [kiwixQuery, setKiwixQuery] = useState<string>('medecine');
-  const [kiwixLang, setKiwixLang] = useState<'fra' | 'eng' | 'all'>('fra');
-  const [kiwixResults, setKiwixResults] = useState<KiwixRemoteEntry[]>([]);
-  const [kiwixLoading, setKiwixLoading] = useState<boolean>(false);
-  const [kiwixError, setKiwixError] = useState<string | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -285,36 +268,6 @@ export const DeployExporter: React.FC<DeployExporterProps> = ({ language }) => {
         ? 'Les 16 manuels mis en page ont été téléchargés !'
         : 'All 16 formatted survival manuals downloaded!'
     );
-  };
-
-  // Search Live Kiwix OPDS API via Vite proxy
-  const searchKiwixCatalog = async () => {
-    setKiwixLoading(true);
-    setKiwixError(null);
-    try {
-      const res = await fetch(
-        `/api/kiwix-search?q=${encodeURIComponent(kiwixQuery)}&lang=${kiwixLang}&count=16`
-      );
-      const data = await res.json();
-      if (Array.isArray(data.entries) && data.entries.length > 0) {
-        setKiwixResults(data.entries);
-      } else {
-        setKiwixResults([]);
-        if (data.error) {
-          setKiwixError(
-            isFr
-              ? 'Mode hors-ligne détecté : utilisez les téléchargements pré-indexés ci-dessus.'
-              : 'Offline mode detected: use the pre-indexed downloads above.'
-          );
-        }
-      }
-    } catch {
-      setKiwixError(
-        isFr ? 'Serveur Kiwix injoignable (mode Air-Gap actif).' : 'Kiwix catalog unreachable.'
-      );
-    } finally {
-      setKiwixLoading(false);
-    }
   };
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -668,11 +621,17 @@ export const DeployExporter: React.FC<DeployExporterProps> = ({ language }) => {
               </h1>
               <p className="text-xs text-stone-400">
                 {isFr
-                  ? 'Cliquez sur une rubrique ci-dessous (tout est disponible sans Internet).'
-                  : 'Select a category below (everything works offline).'}
+                  ? 'Les fiches intégrées se lisent sans réseau après préparation. Téléchargez les archives externes avant la coupure.'
+                  : 'Built-in documents can be read offline after setup. Download external archives before losing your connection.'}
               </p>
             </div>
           </div>
+
+          <p className="text-xs leading-relaxed text-stone-300">
+            {isFr
+              ? 'Ces fiches ne remplacent ni un avis médical, ni une formation de secourisme, ni les consignes des autorités. En France, pour une urgence médicale : 15 ou 112.'
+              : 'These references do not replace medical advice, first-aid training or official instructions. In France, for a medical emergency, call 15 or 112.'}
+          </p>
 
           {/* Onglets simples et clairs */}
           <div className="flex flex-wrap items-center gap-1.5 shrink-0">
@@ -721,7 +680,7 @@ export const DeployExporter: React.FC<DeployExporterProps> = ({ language }) => {
               }`}
             >
               <FolderDown className="w-3.5 h-3.5" />
-              <span>{isFr ? '📚 Wikis & PDF Téléchargeables (23)' : '📚 Downloadable Wikis & PDFs (23)'}</span>
+              <span>{isFr ? '📚 Archives externes : ZIM et PDF' : '📚 External archives: ZIM and PDF'}</span>
             </button>
 
             <button
@@ -1349,14 +1308,14 @@ export const DeployExporter: React.FC<DeployExporterProps> = ({ language }) => {
                 <FolderDown className="w-5 h-5 text-amber-400 shrink-0" />
                 <h2 className="text-sm sm:text-base font-extrabold text-white uppercase">
                   {isFr
-                    ? '📲 Encyclopédie & Wikis Incorporés (Téléphone & PC)'
-                    : '📲 Built-in Encyclopedia & Downloadable Wikis (Mobile & PC)'}
+                    ? 'Guides du QG et archives externes'
+                    : 'Built-in guides and external archives'}
                 </h2>
               </div>
               <p className="text-xs text-zinc-300">
                 {isFr
-                  ? 'Les 16 manuels complets sont déjà incorporés dans le site et dans l’IA. Vous pouvez aussi les télécharger en 1 fichier unique sur votre téléphone ou télécharger les grandes archives Kiwix (.ZIM / PDF) ci-dessous.'
-                  : 'All 16 manuals are already built into the app and the AI. You can also download them as a single offline file or download the full Kiwix (.ZIM / PDF) archives below.'}
+                  ? 'Les 16 guides intégrés sont consultables dans le QG. L’assistant local aide à trouver une rubrique, sans répondre à partir de ces guides. Les archives externes ne sont pas incluses : téléchargez-les avec Internet et ouvrez les fichiers ZIM dans Kiwix avant de partir hors connexion.'
+                  : 'The 16 built-in guides are available in the HQ. The local assistant helps you find a section, but does not answer from these guides. External archives are not included: download them online and open ZIM files in Kiwix before going offline.'}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -1465,109 +1424,21 @@ export const DeployExporter: React.FC<DeployExporterProps> = ({ language }) => {
             ))}
           </div>
 
-          {/* Live Kiwix OPDS API Explorer */}
-          <div className="border border-neutral-800 rounded-xl bg-neutral-950 p-5 space-y-4">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-              <div>
-                <h3 className="text-base font-bold text-white flex items-center gap-2">
-                  <Globe className="w-4 h-4 text-amber-400" />
-                  <span>
-                    {isFr
-                      ? 'Recherche en Direct sur le Serveur Kiwix (API OPDS)'
-                      : 'Live Kiwix Server Search (OPDS API)'}
-                  </span>
-                </h3>
-                <p className="text-xs text-stone-400 mt-0.5">
-                  {isFr
-                    ? 'Interrogez le catalogue mondial library.kiwix.org pour télécharger d’autres encyclopédies hors-ligne.'
-                    : 'Query library.kiwix.org for additional offline ZIM archives.'}
-                </p>
-              </div>
-
-              <div className="flex items-center gap-2">
-                {(['fra', 'eng', 'all'] as const).map(l => (
-                  <button
-                    key={l}
-                    onClick={() => setKiwixLang(l)}
-                    className={`px-3 py-1.5 rounded text-xs font-mono cursor-pointer ${
-                      kiwixLang === l
-                        ? 'bg-amber-500 text-black font-bold'
-                        : 'bg-black border border-neutral-800 text-stone-400'
-                    }`}
-                  >
-                    {l === 'fra' ? '🇫🇷 Français' : l === 'eng' ? '🇬🇧 Anglais' : '🌍 Toutes'}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <form
-              onSubmit={e => {
-                e.preventDefault();
-                searchKiwixCatalog();
-              }}
-              className="flex flex-col sm:flex-row gap-2.5"
-            >
-              <input
-                type="text"
-                value={kiwixQuery}
-                onChange={e => setKiwixQuery(e.target.value)}
-                placeholder="wikipedia, medecine, survie, vikidia, ifixit..."
-                className="flex-1 px-4 py-2 bg-black border border-neutral-700 focus:border-amber-500 rounded-md text-xs text-white outline-none"
-              />
-              <button
-                type="submit"
-                disabled={kiwixLoading}
-                className="px-5 py-2 bg-amber-500 hover:bg-amber-400 text-black font-bold text-xs rounded-md cursor-pointer shrink-0"
-              >
-                {kiwixLoading
-                  ? isFr
-                    ? 'Recherche...'
-                    : 'Searching...'
-                  : isFr
-                  ? 'Rechercher sur Kiwix'
-                  : 'Search Kiwix'}
-              </button>
-            </form>
-
-            {kiwixError && (
-              <div className="p-3 rounded-lg bg-amber-950/40 border border-amber-700/60 text-amber-200 text-xs">
-                {kiwixError}
-              </div>
-            )}
-
-            {kiwixResults.length > 0 && (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 pt-2">
-                {kiwixResults.map(item => (
-                  <div
-                    key={item.id}
-                    className="bg-black border border-neutral-800 rounded-xl p-4 flex flex-col justify-between gap-3"
-                  >
-                    <div className="space-y-1.5">
-                      <div className="flex items-center justify-between text-[10px] font-mono">
-                        <span className="text-amber-300 uppercase">
-                          {item.language} · {item.updated}
-                        </span>
-                        <span className="text-emerald-400 font-bold">
-                          {item.sizeMb > 0 ? `${item.sizeMb} Mo` : '.ZIM'}
-                        </span>
-                      </div>
-                      <h4 className="text-xs font-bold text-white">{item.title}</h4>
-                      <p className="text-[11px] text-stone-400 line-clamp-2">{item.summary}</p>
-                    </div>
-                    <a
-                      href={item.downloadUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="w-full py-1.5 px-3 rounded bg-[#343b24] hover:bg-[#414a2d] border border-amber-500/40 text-amber-100 text-xs font-bold flex items-center justify-center gap-1.5"
-                    >
-                      <Download className="w-3.5 h-3.5 text-amber-300" />
-                      <span>{isFr ? 'Télécharger .ZIM' : 'Download .ZIM'}</span>
-                    </a>
-                  </div>
-                ))}
-              </div>
-            )}
+          <div className="border border-neutral-800 rounded-xl bg-neutral-950 p-5 space-y-3">
+            <h3 className="text-base font-bold text-white flex items-center gap-2">
+              <Globe className="w-4 h-4 text-amber-400" aria-hidden="true" />
+              {isFr ? 'Catalogue officiel Kiwix' : 'Official Kiwix catalog'}
+            </h3>
+            <p className="text-xs text-stone-400">
+              {isFr
+                ? 'Avec une connexion, choisissez la langue et vérifiez la taille avant de télécharger. Une fois le fichier ouvert dans Kiwix, essayez-le en mode avion.'
+                : 'While online, choose a language and check the size before downloading. Open the file in Kiwix and try it in airplane mode.'}
+            </p>
+            <a href="https://library.kiwix.org/" target="_blank" rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 rounded-lg border border-amber-500/60 px-3 py-2 text-sm font-bold text-amber-300 underline">
+              {isFr ? 'Ouvrir le catalogue Kiwix (Internet requis)' : 'Open the Kiwix catalog (internet required)'}
+              <ExternalLink size={16} aria-hidden="true" />
+            </a>
           </div>
         </div>
       )}
