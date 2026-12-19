@@ -43,6 +43,11 @@ const STORAGE_KEY_FAMILY = 'sentinel_family_profile_v1';
 const STORAGE_KEY_OLLAMA_URL = 'sentinel_ollama_url_v1';
 const STORAGE_KEY_UI_SCALE = 'sentinel_ui_scale_v1';
 
+const emptyFamilyProfile = (): FamilyEmergencyProfile => ({
+  householdMembers: '', bloodTypes: '', allergiesAndMeds: '', rallyPoint: '',
+  radioChannelPlan: '', equipmentNotes: ''
+});
+
 export const SettingsPanel: React.FC<SettingsPanelProps> = ({
   language,
   onToggleLanguage,
@@ -56,15 +61,10 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
       const saved = localStorage.getItem(STORAGE_KEY_FAMILY);
       if (saved) return JSON.parse(saved);
     } catch {}
-    return {
-      householdMembers: '2 adultes, 1 enfant',
-      bloodTypes: 'Adulte 1 : O+ | Adulte 2 : A+ | Enfant : O+',
-      allergiesAndMeds: 'Aucune allergie connue. Trousse TCCC + SRO en réserve.',
-      rallyPoint: 'Point principal : Domicile | Repli : Mairie / Gymnase communal',
-      radioChannelPlan: 'PMR446 Canal 8 (Sous-canal 16) — Veille à 09h00, 12h00, 18h00, 21h00',
-      equipmentNotes: 'Batterie auto 12V 60Ah + Panneau solaire 100W + Filtre à eau gravitaire'
-    };
+    return emptyFamilyProfile();
   });
+  const [includeFamilyInBackup, setIncludeFamilyInBackup] = useState(false);
+  const [confirmClearFamily, setConfirmClearFamily] = useState(false);
 
   const [ollamaUrl, setOllamaUrl] = useState<string>(() => {
     try {
@@ -394,7 +394,7 @@ pause
     };
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);
-      if (key && key.startsWith('sentinel_')) {
+      if (key && key.startsWith('sentinel_') && (key !== STORAGE_KEY_FAMILY || includeFamilyInBackup)) {
         try {
           backupData.storage[key] = JSON.parse(localStorage.getItem(key) || 'null');
         } catch {
@@ -417,8 +417,8 @@ pause
 
     showToast(
       isFr
-        ? 'Sauvegarde complète exportée (prête à copier sur clé USB).'
-        : 'Complete backup exported (ready for USB drive).'
+        ? 'Sauvegarde exportée.'
+        : 'Backup downloaded.'
     );
   };
 
@@ -629,7 +629,7 @@ pause
                 </h2>
                 <p className="text-xs text-stone-400">
                   {isFr
-                    ? 'Inspiré de Project NOMAD & Survival-LLM Memory : conservé 100% en local sur votre machine.'
+                    ? 'Conservée dans ce navigateur et non transmise à l’assistant.'
                     : 'Inspired by Project NOMAD & Survival-LLM Memory: stored 100% locally on your machine.'}
                 </p>
               </div>
@@ -743,6 +743,28 @@ pause
             >
               {isFr ? 'Imprimer cette fiche' : 'Print Sheet'}
             </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (!confirmClearFamily) { setConfirmClearFamily(true); return; }
+                try {
+                  localStorage.removeItem(STORAGE_KEY_FAMILY);
+                  setFamilyProfile(emptyFamilyProfile());
+                  setConfirmClearFamily(false);
+                  showToast(isFr ? 'Fiche effacée de cet appareil.' : 'Profile erased from this device.');
+                } catch {
+                  showToast(isFr ? 'Impossible d’effacer la fiche.' : 'Could not erase the profile.');
+                }
+              }}
+              className="px-3 py-2 text-xs text-rose-300 underline"
+            >
+              {confirmClearFamily
+                ? (isFr ? 'Confirmer l’effacement' : 'Confirm deletion')
+                : (isFr ? 'Effacer la fiche de cet appareil' : 'Erase profile from this device')}
+            </button>
+            {confirmClearFamily && <button type="button" className="px-3 py-2 text-xs underline" onClick={() => setConfirmClearFamily(false)}>
+              {isFr ? 'Annuler' : 'Cancel'}
+            </button>}
           </div>
         </div>
 
@@ -827,6 +849,12 @@ pause
               <span>{isFr ? '3. Sauvegarde Clé USB & Benchmark' : '3. USB Backup & Hardware Benchmark'}</span>
             </h2>
 
+            <label className="flex items-start gap-2 text-xs text-stone-300">
+              <input type="checkbox" checked={includeFamilyInBackup} onChange={event => setIncludeFamilyInBackup(event.target.checked)} />
+              <span>{isFr
+                ? 'Inclure la fiche familiale dans le fichier JSON (non chiffré).'
+                : 'Include the family profile in the unencrypted JSON file.'}</span>
+            </label>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <button
                 onClick={handleExportFullBackup}

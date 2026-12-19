@@ -6,9 +6,21 @@
 
 ---
 
+## À faire avant une coupure
+
+**Le meilleur moment pour télécharger et préparer le QG, c’est maintenant, avec une connexion stable.** Ne comptez pas sur un premier lancement lorsque le réseau est déjà coupé.
+
+1. Ouvrez la version du QG que vous comptez utiliser, **sur chaque appareil**. Sur téléphone, ajoutez-la à l’écran d’accueil via **Installer** si le navigateur le propose.
+2. Attendez l’indication **Application prête hors connexion**. Dans **Installer**, utilisez **Préparer le hors-ligne** si le cache n’est pas encore vérifié.
+3. Ouvrez **Carte → Carte hors ligne**. Le fond administratif simplifié inclut la métropole et l’outre-mer. Vous pouvez cadrer un département ou une collectivité sans recevoir de tuiles en ligne. Les rues, les itinéraires et l’actualisation des repères ne font pas partie de ce fond.
+4. Si vous avez besoin de documents supplémentaires ou de la carte détaillée de votre zone, téléchargez-les séparément dans un outil qui autorise la consultation hors ligne, et vérifiez que les fichiers s’ouvrent. Sur ordinateur, si vous souhaitez utiliser un modèle IA local, installez votre moteur compatible et téléchargez le modèle à l’avance ; il n’est pas fourni avec le QG.
+5. Activez le **mode avion**, fermez le QG, puis relancez-le. Vérifiez la carte, vos réserves et les documents dont vous aurez besoin. Recommencez après une mise à jour ou si le navigateur efface les données du site.
+
+Le fond intégré donne des repères géographiques généraux. Il ne garantit ni l’actualité des points affichés ni leur disponibilité. Pour les données cartographiques : [Contours administratifs, édition 2026](https://www.data.gouv.fr/datasets/contours-administratifs), data.gouv.fr / IGN, [ODbL](https://opendatacommons.org/licenses/odbl/1-0/). Le [GeoJSON d’origine](https://contours-administratifs-files.data.gouv.fr/2026/geojson/departements-1000m.geojson) est fourni sans modification dans `public/maps/`. Le fond détaillé optionnel en ligne provient d’OpenStreetMap.
+
 ## Présentation Générale
 
-**LE QG DU SENTINEL (Le Quartier Général)** est une application web et mobile autonome, conçue pour fonctionner **100 % hors-ligne (Local-First / Air-Gap)** et activée d'office en **Mode ECO Power OLED (`#000000`)** afin de réduire au maximum la consommation électrique sur batterie d'ordinateur portable ou de smartphone.
+**LE QG DU SENTINEL (Le Quartier Général)** est une application web et mobile autonome, conçue pour proposer un **socle consultable hors ligne après préparation** et activée d'office en **Mode ECO Power OLED (`#000000`)** afin de réduire au maximum la consommation électrique sur batterie d'ordinateur portable ou de smartphone.
 
 ### Fonctionnalités Principales
 

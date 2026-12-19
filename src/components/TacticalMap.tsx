@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Language } from '../types/sentinel';
 import { FRANCE_EXTENDED_POIS } from '../data/franceMapDatabase';
 import L from 'leaflet';
+import type { FeatureCollection, Polygon, MultiPolygon } from 'geojson';
 import {
   Compass,
   Layers,
@@ -21,6 +22,10 @@ import {
   Eye,
   EyeOff
 } from 'lucide-react';
+
+type MapArea = { code: string; nom: string };
+const offlineMapAsset = 'maps/departements-france-2026.geojson';
+const mapSource = 'https://www.data.gouv.fr/datasets/contours-administratifs';
 
 interface TacticalMapProps {
   language: Language;
@@ -468,6 +473,14 @@ export const TacticalMap: React.FC<TacticalMapProps> = ({ language }) => {
 
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
+  const onlineTilesRef = useRef<L.TileLayer | null>(null);
+  const localAreasRef = useRef<Map<string, L.LatLngBounds>>(new Map());
+  const [detailMap, setDetailMap] = useState(false);
+  const [networkDetected, setNetworkDetected] = useState(() => navigator.onLine);
+  const [offlineMapStatus, setOfflineMapStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [offlineAreas, setOfflineAreas] = useState<MapArea[]>([]);
+  const [selectedAreaCode, setSelectedAreaCode] = useState('');
+  const [onlineMapError, setOnlineMapError] = useState(false);
   const markersLayerRef = useRef<L.LayerGroup | null>(null);
   const navLineRef = useRef<L.Polyline | null>(null);
   const userMarkerRef = useRef<L.Marker | null>(null);
@@ -847,13 +860,12 @@ export const TacticalMap: React.FC<TacticalMapProps> = ({ language }) => {
         attributionControl: false
       });
 
-      const tileLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      map.createPane('administrative-outline');
+      map.getPane('administrative-outline')!.style.zIndex = '190';
+      onlineTilesRef.current = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 18,
-        minZoom: 3,
-        crossOrigin: true
+        minZoom: 3
       });
-
-      tileLayer.addTo(map);
 
       const markersLayer = L.layerGroup().addTo(map);
       markersLayerRef.current = markersLayer;
@@ -901,6 +913,79 @@ export const TacticalMap: React.FC<TacticalMapProps> = ({ language }) => {
       }
     };
   }, []);
+
+  useEffect(() => {
+    const map = mapInstanceRef.current;
+    if (!map) return;
+    let active = true;
+    const controller = new AbortController();
+    const base = new URL(import.meta.env.BASE_URL, document.baseURI);
+    fetch(new URL(offlineMapAsset, base), {signal: controller.signal})
+      .then(response => {
+        if (!response.ok) throw new Error('Offline map unavailable');
+        return response.json() as Promise<FeatureCollection<Polygon | MultiPolygon, MapArea>>;
+      })
+      .then(collection => {
+        if (!active) return;
+        if (collection.type !== 'FeatureCollection' || !collection.features.length) {
+          throw new Error('Invalid offline map');
+        }
+        const areas = new Map<string, L.LatLngBounds>();
+        const options: MapArea[] = [];
+        L.geoJSON(collection, {
+          pane: 'administrative-outline',
+          interactive: false,
+          style: {color: '#526b80', fillColor: '#c2d5c6', fillOpacity: 0.88, weight: 1.15},
+          onEachFeature: (feature, layer) => {
+            const props = feature.properties;
+            if (props && layer instanceof L.Polygon) {
+              areas.set(props.code, layer.getBounds());
+              options.push({code: props.code, nom: props.nom});
+            }
+          }
+        }).addTo(map);
+        if (!options.length) throw new Error('Empty offline map');
+        localAreasRef.current = areas;
+        setOfflineAreas(options.sort((a, b) => a.nom.localeCompare(b.nom, 'fr')));
+        setOfflineMapStatus('ready');
+      })
+      .catch(() => { if (active) setOfflineMapStatus('error'); });
+    return () => { active = false; controller.abort(); };
+  }, []);
+
+  useEffect(() => {
+    const sync = () => {
+      setNetworkDetected(navigator.onLine);
+      if (!navigator.onLine) setDetailMap(false);
+    };
+    window.addEventListener('online', sync);
+    window.addEventListener('offline', sync);
+    return () => {
+      window.removeEventListener('online', sync);
+      window.removeEventListener('offline', sync);
+    };
+  }, []);
+
+  useEffect(() => {
+    const map = mapInstanceRef.current;
+    const tiles = onlineTilesRef.current;
+    if (!detailMap || !networkDetected || !map || !tiles) return;
+    let loaded = false;
+    let failures = 0;
+    const onTileLoad = () => { loaded = true; failures = 0; };
+    const onTileError = () => {
+      failures += 1;
+      if ((!loaded && failures >= 2) || failures >= 6) {
+        setOnlineMapError(true);
+        setDetailMap(false);
+      }
+    };
+    tiles.on('tileload', onTileLoad).on('tileerror', onTileError).addTo(map);
+    return () => {
+      tiles.off('tileload', onTileLoad).off('tileerror', onTileError);
+      if (mapInstanceRef.current === map && map.hasLayer(tiles)) map.removeLayer(tiles);
+    };
+  }, [detailMap, networkDetected]);
 
   // Render temporary clicked pin
   useEffect(() => {
@@ -1379,6 +1464,48 @@ export const TacticalMap: React.FC<TacticalMapProps> = ({ language }) => {
 
   return (
     <div className="space-y-3 sm:space-y-4 min-w-0">
+      <section aria-label={isFr ? 'Fond de carte' : 'Basemap'} className="rounded-xl border border-[#3a4354] bg-[#242a34] p-3 space-y-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" aria-pressed={!detailMap} onClick={() => { setDetailMap(false); setOnlineMapError(false); }}
+            className={`rounded-lg border px-3 py-2 text-xs font-bold ${detailMap ? 'border-[#3a4354] text-white' : 'border-amber-500 bg-amber-500 text-black'}`}>
+            {isFr ? 'Carte hors ligne' : 'Offline map'}
+          </button>
+          <button type="button" aria-pressed={detailMap} disabled={!networkDetected}
+            onClick={() => { setOnlineMapError(false); setDetailMap(true); }}
+            className={`rounded-lg border px-3 py-2 text-xs font-bold disabled:opacity-50 ${detailMap ? 'border-amber-500 bg-amber-500 text-black' : 'border-[#3a4354] text-white'}`}>
+            {isFr ? 'Carte détaillée en ligne' : 'Detailed online map'}
+          </button>
+          <select aria-label={isFr ? 'Département ou collectivité' : 'Department or territory'}
+            value={selectedAreaCode} disabled={offlineMapStatus !== 'ready'}
+            className="min-w-0 max-w-full rounded-lg border border-[#3a4354] bg-[#161920] px-3 py-2 text-xs text-white disabled:opacity-50"
+            onChange={event => {
+              const code = event.target.value;
+              setSelectedAreaCode(code);
+              const bounds = localAreasRef.current.get(code);
+              if (bounds?.isValid()) {
+                setSelectedRegionId('france');
+                mapInstanceRef.current?.fitBounds(bounds, {padding: [16, 16], maxZoom: 11, animate: false});
+              }
+            }}>
+            <option value="">{isFr ? 'Choisir un département ou une collectivité' : 'Choose a department or territory'}</option>
+            {offlineAreas.map(({code, nom}) => <option key={code} value={code}>{nom} ({code})</option>)}
+          </select>
+        </div>
+        <p role="status" className="text-xs text-zinc-200">
+          {onlineMapError
+            ? (isFr ? 'Carte en ligne indisponible : retour au fond intégré. ' : 'Online map unavailable: using the built-in basemap. ')
+            : ''}
+          {offlineMapStatus === 'error'
+            ? (isFr ? 'Fond intégré non chargé. Reconnectez-vous et préparez le hors-ligne.' : 'Built-in map could not load. Reconnect and prepare offline mode.')
+            : offlineMapStatus === 'loading'
+              ? (isFr ? 'Chargement du fond intégré…' : 'Loading the built-in basemap…')
+              : (isFr ? 'France métropolitaine et outre-mer. Fond simplifié, sans rues ni itinéraires. Vérifiez sur place les informations des repères.' : 'Metropolitan and overseas France. Simplified boundaries, no streets or routing. Verify map points locally.')}
+        </p>
+        <p className="text-[11px] text-zinc-300">
+          <a className="underline" href={mapSource} target="_blank" rel="noreferrer">Contours administratifs 2026 · data.gouv.fr / IGN · ODbL</a>
+          {detailMap && <> · <a className="underline" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a></>}
+        </p>
+      </section>
       {/* 1. BARRE ULTRA-COMPACTE AVEC 2 MENUS DÉROULANTS (IDÉAL MOBILE & PC) */}
       <div className="bg-[#242a34] border border-[#3a4354] rounded-xl p-3 sm:p-4 shadow-md space-y-2.5">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2 items-center">
@@ -1388,7 +1515,7 @@ export const TacticalMap: React.FC<TacticalMapProps> = ({ language }) => {
             <select
               id="region-select"
               value={selectedRegionId}
-              onChange={(e) => handleSelectRegion(e.target.value)}
+              onChange={(e) => { setSelectedAreaCode(''); handleSelectRegion(e.target.value); }}
               className="w-full bg-[#161920] text-white text-xs sm:text-sm font-bold focus:outline-none cursor-pointer truncate"
             >
               {FRENCH_REGIONS.map(reg => (
@@ -1415,12 +1542,12 @@ export const TacticalMap: React.FC<TacticalMapProps> = ({ language }) => {
               </option>
               <option value="water" className="bg-[#161920] text-white">
                 {isFr
-                  ? `💧 Eau Potable — Boire directement (${allWaypoints.filter(w => w.type === 'water').length})`
+                  ? `💧 Points d’eau signalés potables — à vérifier (${allWaypoints.filter(w => w.type === 'water').length})`
                   : `💧 Drinking Water (${allWaypoints.filter(w => w.type === 'water').length})`}
               </option>
               <option value="lakes" className="bg-[#161920] text-white">
                 {isFr
-                  ? `🌊 Lacs & Plans d’Eau — Filtrer + bouillir (${allWaypoints.filter(w => isLakeOrWaterbody(w)).length})`
+                  ? `🌊 Lacs et plans d’eau (${allWaypoints.filter(w => isLakeOrWaterbody(w)).length})`
                   : `🌊 Lakes & Reservoirs (${allWaypoints.filter(w => isLakeOrWaterbody(w)).length})`}
               </option>
               <option value="water-raw" className="bg-[#161920] text-white">
@@ -1789,7 +1916,7 @@ export const TacticalMap: React.FC<TacticalMapProps> = ({ language }) => {
                 : 'map-theme-oled bg-[#161920]'
             }`}
           >
-            <div ref={mapContainerRef} className="w-full h-full" />
+            <div ref={mapContainerRef} className="w-full h-full" data-testid="qg-map" />
 
             {/* Viseur central discret */}
             <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none z-[400] opacity-35 text-amber-400">

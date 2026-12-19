@@ -1,81 +1,58 @@
-const CACHE_NAME = 'qg-sentinel-offline-v4';
-const IS_LOCAL_DEV =
-  self.location.hostname === 'localhost' ||
-  self.location.hostname === '127.0.0.1';
+const VERSION = 'UNBUILT';
+const FILES = /* BUILD_ASSETS */ [];
+const PREFIX = 'qg-sentinel-offline:' + self.registration.scope + ':';
+const CACHE = PREFIX + VERSION;
+const entry = new URL('index.html', self.registration.scope).href;
+const urls = FILES.map(path => new URL(path, self.registration.scope).href);
+const precacheUrls = new Set(urls);
 
-self.addEventListener('install', () => {
-  self.skipWaiting();
+async function prepare(cache) {
+  if (!urls.length) throw new Error('QG offline manifest missing');
+  await cache.addAll(urls.map(url => new Request(url, {cache: 'reload'})));
+}
+
+self.addEventListener('install', event => {
+  event.waitUntil((async () => {
+    await prepare(await caches.open(CACHE));
+    await self.skipWaiting();
+  })());
 });
 
-self.addEventListener('activate', (event) => {
-  if (IS_LOCAL_DEV) {
-    event.waitUntil(
-      caches
-        .keys()
-        .then((keys) => Promise.all(keys.map((key) => caches.delete(key))))
-        .then(() => self.registration.unregister())
-        .then(() => self.clients.matchAll({ type: 'window' }))
-        .then((clients) => {
-          clients.forEach((client) => {
-            if ('navigate' in client) {
-              client.navigate(client.url);
-            }
-          });
-        })
-    );
-    return;
-  }
-
-  event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(
-        keys.map((key) => {
-          if (key !== CACHE_NAME) {
-            return caches.delete(key);
-          }
-        })
-      )
-    ).then(() => self.clients.claim())
-  );
+self.addEventListener('activate', event => {
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys.filter(key => key.startsWith(PREFIX) && key !== CACHE)
+      .map(key => caches.delete(key)));
+    await self.clients.claim();
+  })());
 });
 
-self.addEventListener('fetch', (event) => {
-  if (IS_LOCAL_DEV) return;
+self.addEventListener('message', event => {
+  if (!['QG_OFFLINE_STATUS', 'QG_OFFLINE_PREPARE'].includes(event.data) || !event.ports[0]) return;
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    const isReady = async () => urls.length > 0 && (await Promise.all(urls.map(url => cache.match(url)))).every(Boolean);
+    let ready = await isReady();
+    if (!ready && event.data === 'QG_OFFLINE_PREPARE') {
+      await prepare(cache);
+      ready = await isReady();
+    }
+    event.ports[0].postMessage({ready});
+  })().catch(() => event.ports[0].postMessage({ready: false})));
+});
 
-  const req = event.request;
-  if (req.method !== 'GET') return;
-
-  const url = new URL(req.url);
-
-  // NEVER intercept Vite dev server modules, HMR, source files, or API endpoints
-  if (
-    url.pathname.startsWith('/api/') ||
-    url.pathname.startsWith('/src/') ||
-    url.pathname.startsWith('/@') ||
-    url.pathname.startsWith('/node_modules/') ||
-    url.search.includes('v=') ||
-    url.search.includes('t=')
-  ) {
-    return;
-  }
-
-  // Only cache static production assets and OpenStreetMap tiles
-  if (
-    url.pathname.startsWith('/assets/') ||
-    url.hostname.includes('openstreetmap.org')
-  ) {
-    event.respondWith(
-      fetch(req)
-        .then((res) => {
-          if (res && res.status === 200) {
-            const clone = res.clone();
-            caches.open(CACHE_NAME).then((cache) => {
-              cache.put(req, clone).catch(() => {});
-            });
-          }
-          return res;
-        })
-        .catch(() => caches.match(req))
-    );
-  }
+self.addEventListener('fetch', event => {
+  const request = event.request;
+  if (request.method !== 'GET') return;
+  const url = new URL(request.url);
+  const scope = new URL(self.registration.scope);
+  if (url.origin !== scope.origin || !url.pathname.startsWith(scope.pathname)) return;
+  const isEntry = request.mode === 'navigate' &&
+    (url.pathname === scope.pathname || url.pathname === new URL(entry).pathname);
+  if (!isEntry && !precacheUrls.has(url.href)) return;
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE);
+    const hit = await cache.match(isEntry ? entry : request);
+    return hit || fetch(request);
+  })());
 });

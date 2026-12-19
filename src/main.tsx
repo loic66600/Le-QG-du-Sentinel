@@ -3,26 +3,11 @@ import App from './App.tsx';
 import 'leaflet/dist/leaflet.css';
 import './index.css';
 
-// Clean up any stale Service Worker caches in dev mode so Vite never hangs
-if ('serviceWorker' in navigator) {
-  if (import.meta.env.DEV) {
-    navigator.serviceWorker.getRegistrations().then((regs) => {
-      regs.forEach((r) => r.unregister());
-    }).catch(() => {});
-    if ('caches' in window) {
-      caches.keys().then((keys) => {
-        keys.forEach((k) => {
-          if (k.startsWith('qg-sentinel-offline')) {
-            caches.delete(k);
-          }
-        });
-      }).catch(() => {});
-    }
-  } else {
-    window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js').catch(() => {});
-    });
-  }
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  const workerUrl = new URL('./sw.js', new URL(import.meta.env.BASE_URL, document.baseURI));
+  navigator.serviceWorker.register(workerUrl).catch(() => {
+    // The UI reports readiness only after the worker verifies its cache.
+  });
 }
 
 createRoot(document.getElementById('root')!).render(<App />);

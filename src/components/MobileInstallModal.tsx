@@ -1,3 +1,4 @@
+import { verifyOfflineCache } from '../offlineStatus';
 import React, { useState, useEffect, useMemo } from 'react';
 import { Language } from '../types/sentinel';
 import { FIRST_AID_URGENCIES } from '../data/firstAidUrgencies';
@@ -44,11 +45,7 @@ export const MobileInstallModal: React.FC<MobileInstallModalProps> = ({
   useEffect(() => {
     if (!isOpen) return;
 
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.getRegistration().then(reg => {
-        setSwReady(Boolean(reg && reg.active));
-      });
-    }
+    verifyOfflineCache().then(setSwReady);
 
     fetch('/api/system', { cache: 'no-store' })
       .then(r => (r.ok ? r.json() : null))
@@ -82,30 +79,16 @@ export const MobileInstallModal: React.FC<MobileInstallModalProps> = ({
 
   const handlePreCacheOffline = async () => {
     setCachingAll(true);
-    try {
-      if ('caches' in window) {
-        const cache = await caches.open('qg-sentinel-offline-v4');
-        await cache.addAll(['./', './index.html', './manifest.webmanifest', './assets/aistudio/noir_233aab2b.png']);
-      }
-      setSwReady(true);
-      setToast(
-        isFr
-          ? '✓ Toutes les ressources du QG sont verrouillées dans le cache hors-ligne de ce téléphone !'
-          : '✓ All HQ resources locked into device offline cache!'
-      );
-    } catch {
-      setToast(
-        isFr
-          ? '✓ Cache local prêt pour le mode Hors-Ligne.'
-          : '✓ Local cache verified for offline mode.'
-      );
-    } finally {
-      setCachingAll(false);
-      setTimeout(() => setToast(null), 3500);
-    }
+    const ready = await verifyOfflineCache(navigator.onLine);
+    window.dispatchEvent(new Event('qg-offline-checked'));
+    setSwReady(ready);
+    setToast(ready
+      ? (isFr ? 'Application prête. Testez-la une fois en mode avion.' : 'App ready. Try it once in airplane mode.')
+      : (isFr ? 'Cache non vérifié. Restez connecté, rechargez la page, puis réessayez.' : 'Cache not verified. Stay online, reload, and try again.'));
+    setCachingAll(false);
+    setTimeout(() => setToast(null), 3500);
   };
 
-  // Download a 1-click Windows Firewall script so the PC allows incoming Wi-Fi connections on port 3000
   const handleDownloadFirewallUnblocker = () => {
     const bat = `@echo off
 chcp 65001 >nul
@@ -145,26 +128,13 @@ pause
 
   // Generates a 100% Standalone Single-File Mobile HTML App with native-grade Mobile UX/UI
   const buildStandaloneHtmlString = () => {
-    let familyData = null;
-    let stocksData = null;
-    try {
-      familyData = JSON.parse(localStorage.getItem('sentinel_family_profile_v1') || 'null');
-      stocksData = JSON.parse(localStorage.getItem('sentinel_survival_stocks_v1') || 'null');
-    } catch {}
-
     const firstAidJson = JSON.stringify(FIRST_AID_URGENCIES);
     const drugsJson = JSON.stringify(EMERGENCY_DRUGS);
     const poisJson = JSON.stringify(FRANCE_EXTENDED_POIS);
-    const familyJson = JSON.stringify(
-      familyData || {
-        householdMembers: '2 adultes, 1 enfant',
-        bloodTypes: 'O+ / A+',
-        allergiesAndMeds: 'Aucune allergie connue',
-        rallyPoint: 'Domicile / Mairie communale',
-        radioChannelPlan: 'PMR446 Canal 8 (09h, 12h, 18h, 21h)'
-      }
-    );
-    const stocksJson = JSON.stringify(stocksData || []);
+    const familyJson = JSON.stringify({
+      householdMembers: '', bloodTypes: '', allergiesAndMeds: '', rallyPoint: '', radioChannelPlan: ''
+    });
+    const stocksJson = '[]';
 
     return `<!DOCTYPE html>
 <html lang="fr">
@@ -710,8 +680,8 @@ pause
               </h3>
               <p className="text-xs text-stone-300 leading-relaxed">
                 {isFr
-                  ? 'Télécharge l’application mobile complète en 1 seul fichier. Envoyez-le sur votre téléphone par WhatsApp, Email, AirDrop, Bluetooth ou câble USB : il s’ouvre immédiatement sans Internet !'
-                  : 'Downloads the full mobile app in 1 file. Send it via WhatsApp, Email, AirDrop, or USB: opens offline immediately!'}
+                  ? 'Télécharge une version séparée, sans fiche familiale ni réserves personnelles. Vérifiez dans votre navigateur que le fichier s’ouvre hors ligne.'
+                  : 'Download a separate copy without your family profile or personal supplies. Check that the file opens offline in your browser.'}
               </p>
             </div>
             <button
@@ -759,7 +729,9 @@ pause
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${cachingAll ? 'animate-spin' : ''}`} />
                 <span>
-                  {isFr ? 'Verrouiller le Cache Hors-Ligne' : 'Lock Offline Cache'}
+                  {cachingAll ? (isFr ? 'Vérification…' : 'Checking…') : swReady
+                    ? (isFr ? 'Revérifier le hors-ligne' : 'Recheck offline mode')
+                    : (isFr ? 'Préparer le hors-ligne' : 'Prepare offline mode')}
                 </span>
               </button>
             </div>

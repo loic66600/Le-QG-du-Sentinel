@@ -58,7 +58,7 @@ export const Navbar: React.FC<NavbarProps> = ({
     setDeferredPrompt(null);
   };
 
-  const navItems: { id: NavTab; label: string; shortLabel: string; icon: React.ReactNode; isAi?: boolean }[] = [
+  const navItems: { id: NavTab; label: string; shortLabel: string; icon: React.ReactNode }[] = [
     {
       id: 'command-center',
       label: isFr ? 'Accueil' : 'Home',
@@ -79,15 +79,14 @@ export const Navbar: React.FC<NavbarProps> = ({
     },
     {
       id: 'survival-llm',
-      label: isFr ? 'Questionner l’IA' : 'Ask the AI',
-      shortLabel: isFr ? 'Questionner l’IA' : 'Ask AI',
-      icon: <Sparkles className="w-4 h-4 shrink-0" />,
-      isAi: true
+      label: isFr ? 'Assistant IA' : 'AI assistant',
+      shortLabel: isFr ? 'IA' : 'AI',
+      icon: <Sparkles className="w-4 h-4 shrink-0" />
     },
     {
       id: 'stocks',
-      label: isFr ? 'Mes Stocks' : 'My Stocks',
-      shortLabel: isFr ? 'Stocks' : 'Stocks',
+      label: isFr ? 'Mes réserves' : 'My supplies',
+      shortLabel: isFr ? 'Réserves' : 'Supplies',
       icon: <Package className="w-4 h-4 shrink-0" />
     },
     {
@@ -104,9 +103,10 @@ export const Navbar: React.FC<NavbarProps> = ({
     }
   ];
 
-  const primaryMobileTabs = navItems.slice(0, 4);
+  const primaryMobileIds: NavTab[] = ['command-center', 'tactical-map', 'emergency-docs', 'stocks'];
+  const primaryMobileTabs = navItems.filter(item => primaryMobileIds.includes(item.id));
   const secondaryMobileTabs = [
-    ...navItems.slice(4),
+    ...navItems.filter(item => !primaryMobileIds.includes(item.id)),
     {
       id: 'about' as NavTab,
       label: isFr ? 'À propos' : 'About',
@@ -156,8 +156,6 @@ export const Navbar: React.FC<NavbarProps> = ({
                   className={`flex items-center gap-2 px-3.5 py-2 text-xs font-bold rounded-lg whitespace-nowrap cursor-pointer transition-colors ${
                     isActive
                       ? 'bg-amber-500 text-black shadow-sm'
-                      : item.isAi
-                      ? 'bg-[#242a34] text-amber-300 border border-amber-500/70 hover:bg-amber-500 hover:text-black'
                       : 'text-zinc-300 hover:text-white hover:bg-[#242a34]'
                   }`}
                 >
@@ -221,6 +219,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           return (
             <button
               key={item.id}
+              aria-current={isActive ? 'page' : undefined}
               onClick={() => {
                 onSelectTab(item.id);
                 setIsMobileDrawerOpen(false);
@@ -241,6 +240,8 @@ export const Navbar: React.FC<NavbarProps> = ({
         })}
 
         <button
+          aria-expanded={isMobileDrawerOpen}
+          aria-controls={isMobileDrawerOpen ? 'secondary-navigation' : undefined}
           onClick={() => setIsMobileDrawerOpen(prev => !prev)}
           className={`flex flex-col items-center justify-center py-1.5 px-1 rounded-lg transition-colors cursor-pointer ${
             isMobileDrawerOpen || isSecondaryActive
@@ -262,6 +263,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           onClick={() => setIsMobileDrawerOpen(false)}
         >
           <div
+            id="secondary-navigation"
             className="bg-[#242a34] border-t-2 border-amber-500 rounded-t-2xl p-4 space-y-3 shadow-2xl"
             onClick={e => e.stopPropagation()}
           >
@@ -271,6 +273,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               </span>
               <button
                 onClick={() => setIsMobileDrawerOpen(false)}
+                aria-label={isFr ? 'Fermer le menu' : 'Close menu'}
                 className="p-1 rounded-md bg-[#161920] text-zinc-400"
               >
                 <X className="w-4 h-4" />

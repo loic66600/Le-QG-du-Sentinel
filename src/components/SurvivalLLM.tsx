@@ -136,7 +136,6 @@ export const SurvivalLLM: React.FC<SurvivalLLMProps> = ({ language, onNavigate }
     }
   });
   const [useLiveOllama] = useState(false);
-  const [useFamilyMemory, setUseFamilyMemory] = useState(true);
   const [aiInstalledOnDevice, setAiInstalledOnDevice] = useState<boolean>(() => {
     try {
       return localStorage.getItem(AI_OFFLINE_INSTALLED_KEY) === 'true';
@@ -149,28 +148,6 @@ export const SurvivalLLM: React.FC<SurvivalLLMProps> = ({ language, onNavigate }
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const wikiUploadInputRef = useRef<HTMLInputElement | null>(null);
-
-  const [familyProfile] = useState<{
-    householdMembers: string;
-    bloodTypes: string;
-    allergiesAndMeds: string;
-    rallyPoint: string;
-    radioChannelPlan: string;
-    equipmentNotes: string;
-  }>(() => {
-    try {
-      const saved = localStorage.getItem('sentinel_family_profile_v1');
-      if (saved) return JSON.parse(saved);
-    } catch {}
-    return {
-      householdMembers: '2 adultes, 1 enfant',
-      bloodTypes: 'Adulte 1 : O+ | Adulte 2 : A+ | Enfant : O+',
-      allergiesAndMeds: 'Aucune allergie connue. Trousse TCCC + SRO en réserve.',
-      rallyPoint: 'Point principal : Domicile | Repli : Mairie / Gymnase communal',
-      radioChannelPlan: 'PMR446 Canal 8 (Sous-canal 16) — Veille à 09h00, 12h00, 18h00, 21h00',
-      equipmentNotes: 'Batterie auto 12V 60Ah + Panneau solaire 100W + Filtre à eau gravitaire'
-    };
-  });
 
   // Build the complete Incorporated Encyclopedic Knowledge Index (85+ chapters from 16 manuals + Drugs + 8 First Aid + Survival Articles + Radio + Custom Wikis)
   const knowledgeIndex = useMemo<KnowledgeChunk[]>(() => {
@@ -241,7 +218,7 @@ export const SurvivalLLM: React.FC<SurvivalLLMProps> = ({ language, onNavigate }
         category: 'Survie Tactique',
         content: text,
         keywords: normalizeText(`${art.titleFr} ${art.summaryFr} ${art.stepsFr.join(' ')} ${art.contentFr}`),
-        urgentWarning: art.warningsFr[0]
+        urgentWarning: art.warningsFr?.[0]
       });
     });
 
@@ -623,13 +600,6 @@ Ask any question in plain words or tap one of the quick buttons below:`,
     };
   };
 
-  const buildFamilyMemoryAddendum = (): string => {
-    if (!useFamilyMemory) return '';
-    return isFr
-      ? `\n\n---\n🧠 **MÉMOIRE FAMILIALE ACTIVE** : ${familyProfile.householdMembers} (${familyProfile.bloodTypes}) · Allergies/Médicaments : ${familyProfile.allergiesAndMeds} · Repli : ${familyProfile.rallyPoint}`
-      : `\n\n---\n🧠 **ACTIVE FAMILY MEMORY** : ${familyProfile.householdMembers} (${familyProfile.bloodTypes})`;
-  };
-
   const handleSendMessage = async (textToSend?: string) => {
     const query = (textToSend || inputPrompt).trim();
     if (!query || isGenerating) return;
@@ -647,16 +617,12 @@ Ask any question in plain words or tap one of the quick buttons below:`,
 
     if (useLiveOllama) {
       try {
-        const memoryPrompt = useFamilyMemory
-          ? `[MÉMOIRE FAMILIALE : Foyer=${familyProfile.householdMembers} | Groupes sanguins=${familyProfile.bloodTypes} | Allergies=${familyProfile.allergiesAndMeds}]\n\nQuestion : ${query}`
-          : query;
-
         const response = await fetch(`${ollamaEndpoint}/api/generate`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             model: selectedModel,
-            prompt: memoryPrompt,
+            prompt: query,
             stream: false
           })
         });
@@ -684,7 +650,7 @@ Ask any question in plain words or tap one of the quick buttons below:`,
       const assistantMsg: ChatMessage = {
         id: `ai-${Date.now()}`,
         role: 'assistant',
-        content: generated.text + buildFamilyMemoryAddendum(),
+        content: generated.text,
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
         citations: generated.citations,
         urgentAction: generated.urgent
@@ -746,19 +712,7 @@ Ask any question in plain words or tap one of the quick buttons below:`,
           </div>
 
           <div className="flex flex-wrap items-center gap-2 text-xs shrink-0">
-            <button
-              onClick={() => setUseFamilyMemory(!useFamilyMemory)}
-              className={`px-3 py-1.5 rounded-lg border transition-colors flex items-center gap-1.5 cursor-pointer ${
-                useFamilyMemory
-                  ? 'bg-amber-500 text-black border-amber-400 font-bold'
-                  : 'bg-[#161920] border-[#3a4354] text-zinc-300'
-              }`}
-            >
-              <span>
-                👨‍👩‍👧 {isFr ? `Infos Famille : ${useFamilyMemory ? 'OUI' : 'NON'}` : `Family Info: ${useFamilyMemory ? 'ON' : 'OFF'}`}
-              </span>
-            </button>
-
+            <span className="text-zinc-300">{isFr ? 'Fiche familiale non transmise' : 'Family profile not shared'}</span>
             <button
               onClick={handleClearHistory}
               className="px-3 py-1.5 rounded-lg bg-[#161920] border border-[#3a4354] text-zinc-300 hover:text-white transition-colors flex items-center gap-1 cursor-pointer"

@@ -2,7 +2,8 @@
 node_modules/
 bun.lock
 
-# Build outputs (dist/ and docs/ are kept tracked for instant GitHub Pages support)
+# Build outputs
+dist/
 build/
 coverage/
 

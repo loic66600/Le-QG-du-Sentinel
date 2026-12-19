@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { verifyOfflineCache } from './offlineStatus';
 import { NavTab, Language } from './types/sentinel';
 import { Navbar } from './components/Navbar';
 import { CommandCenter } from './components/CommandCenter';
@@ -28,6 +29,30 @@ export default function App() {
     } catch {}
   }, [ecoMode]);
 
+  const [offlineReady, setOfflineReady] = useState(false);
+  const [online, setOnline] = useState(() => navigator.onLine);
+  useEffect(() => {
+    let active = true;
+    const sync = () => {
+      setOnline(navigator.onLine);
+      verifyOfflineCache().then(ready => { if (active) setOfflineReady(ready); });
+    };
+    sync();
+    navigator.serviceWorker?.addEventListener('controllerchange', sync);
+    window.addEventListener('online', sync);
+    window.addEventListener('offline', sync);
+    window.addEventListener('pageshow', sync);
+    window.addEventListener('qg-offline-checked', sync);
+    return () => {
+      active = false;
+      navigator.serviceWorker?.removeEventListener('controllerchange', sync);
+      window.removeEventListener('online', sync);
+      window.removeEventListener('offline', sync);
+      window.removeEventListener('pageshow', sync);
+      window.removeEventListener('qg-offline-checked', sync);
+    };
+  }, []);
+
   const toggleLanguage = () => {
     setLanguage(prev => (prev === 'fr' ? 'en' : 'fr'));
   };
@@ -52,6 +77,16 @@ export default function App() {
 
       {/* Main Viewport Container */}
       <main className="flex-1 w-full max-w-[1600px] mx-auto px-3 sm:px-6 lg:px-8 pt-3.5 sm:pt-6 pb-24 md:pb-8 min-w-0">
+        <div role="status" className="mb-3 rounded-lg border border-[#3a4354] px-3 py-2 text-xs text-zinc-200">
+          <strong>{offlineReady
+            ? (isFr ? 'Application prête hors connexion' : 'App ready offline')
+            : (isFr ? 'Hors-ligne non vérifié' : 'Offline not verified')}</strong>
+          {' · '}{online ? (isFr ? 'Réseau détecté' : 'Network detected') : (isFr ? 'Sans connexion' : 'Offline')}
+          <p className="mt-1 text-zinc-300">{isFr
+            ? 'Le fond de carte simplifié est intégré. La carte détaillée, les téléchargements et le modèle IA peuvent demander une connexion ou une préparation.'
+            : 'The simplified map is included. Detailed maps, downloads and the AI model may need a connection or separate setup.'}</p>
+        </div>
+
         {currentTab === 'command-center' && (
           <CommandCenter language={language} onNavigate={setCurrentTab} ecoMode={ecoMode} />
         )}

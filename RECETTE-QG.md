@@ -1,0 +1,16 @@
+# QG du Sentinel : revue avant fusion
+Cette branche est destinée à la recette. Ne pas publier ni utiliser de données personnelles pour les essais.
+
+## Ce qui change
+- Accueil mobile à quatre raccourcis et accès direct aux réserves.
+- Compilation du code React courant, cache d’application versionné et vérifié, préparation avant la coupure dans le README.
+- Fond administratif de la France métropolitaine et d’outre-mer intégré (pas d’itinéraires ni de rues détaillées). Carte en ligne facultative. Les repères ne garantissent pas la disponibilité des lieux ni la potabilité de l’eau.
+- Fiche familiale effaçable sur l’appareil, sans transmission automatique à l’IA ; export JSON sans la fiche par défaut. La copie HTML autonome n’emporte pas les données personnelles.
+- Publication séparée du build : le workflow modifié ne déploie que sur lancement manuel depuis main. Ne pas lancer ce déploiement pendant la revue.
+
+## À vérifier avant validation
+1. Construire avec Node 24 : `npm ci`, `npm run lint`, `npm run build`.
+2. Tester le résultat compilé en HTTPS sur Chrome Android et Safari iPhone : ouvrir avec réseau, préparer le hors-ligne, passer en mode avion, fermer puis rouvrir ; constater le résultat pour l’accueil, la carte, les fiches et les réserves.
+3. Distinguer l’application installable de l’export HTML : vérifier sur les mêmes appareils que le fichier annoncé dans le pack se télécharge et s’ouvre réellement sans connexion. Ne promettre que ce qui a été testé.
+4. Relire les fiches de secours et les références des repères. Le QG est un outil de préparation, pas un service d’urgence ni un avis médical. Le modèle IA et les cartes détaillées ne font pas partie du fond intégré.
+5. Signaler les écarts qui empêchent l’utilisation en mode avion. Pas de version commerciale annoncée ni de fusion avant revue.
