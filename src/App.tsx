@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { verifyOfflineCache } from './offlineStatus';
+import {useEmbeddedModelStatus,prepareEmbeddedModel,setupError} from './embeddedModel';
 import { NavTab, Language } from './types/sentinel';
 import { Navbar } from './components/Navbar';
 import { CommandCenter } from './components/CommandCenter';
@@ -30,6 +31,13 @@ export default function App() {
   }, [ecoMode]);
 
   const [offlineReady, setOfflineReady] = useState(false);
+  const model=useEmbeddedModelStatus();
+  const fullOfflineReady=offlineReady&&model.phase==='cached';
+  const prepareComplete=async()=>{
+    const [ready]=await Promise.all([verifyOfflineCache(true),prepareEmbeddedModel()]);
+    setOfflineReady(ready);
+    window.dispatchEvent(new Event('qg-offline-checked'));
+  };
   const [online, setOnline] = useState(() => navigator.onLine);
   useEffect(() => {
     let active = true;
@@ -78,13 +86,17 @@ export default function App() {
       {/* Main Viewport Container */}
       <main className="flex-1 w-full max-w-[1600px] mx-auto px-3 sm:px-6 lg:px-8 pt-3.5 sm:pt-6 pb-24 md:pb-8 min-w-0">
         <div role="status" className="mb-3 rounded-lg border border-[#3a4354] px-3 py-2 text-xs text-zinc-200">
-          <strong>{offlineReady
-            ? (isFr ? 'Application prête hors connexion' : 'App ready offline')
+          <strong>{fullOfflineReady
+            ? (isFr ? 'Application et IA préparées hors connexion' : 'App and AI prepared offline')
+            : offlineReady ? (isFr ? 'Noyau hors connexion prêt ; IA à préparer' : 'Offline core ready; AI setup pending')
             : (isFr ? 'Hors-ligne non vérifié' : 'Offline not verified')}</strong>
           {' · '}{online ? (isFr ? 'Réseau détecté' : 'Network detected') : (isFr ? 'Sans connexion' : 'Offline')}
           <p className="mt-1 text-zinc-300">{isFr
-            ? 'Les grands axes et villes de métropole sont intégrés (fond général). La carte détaillée nécessite une connexion. Préparez aussi le modèle embarqué dans IA locale.'
-            : 'Mainland major roads and towns are included (overview map). Detailed maps require a connection. Also prepare the built-in model in Local AI.'}</p>
+            ? 'Une seule préparation en Wi-Fi comprend le QG et son IA intégrée (~491 Mo). Le modèle se lancera automatiquement en ouvrant IA locale. Vérifiez le tout en mode avion.'
+            : 'One Wi-Fi setup includes HQ and built-in AI (~491 MB). The model starts automatically when Local AI opens. Verify everything in airplane mode.'}</p>
+          {model.phase==='downloading'&&<div className="mt-2"><p>{isFr?'Préparation complète':'Full setup'} : {model.progress}%</p><progress className="w-full" value={model.progress} max={100}/></div>}
+          {!fullOfflineReady&&model.phase!=='downloading'&&model.phase!== 'checking'&&<button type="button" disabled={!online} onClick={()=>void prepareComplete()} className="mt-2 rounded-lg bg-amber-500 p-2 text-xs font-bold text-black disabled:opacity-50">{isFr?'Préparer le QG complet et son IA':'Prepare full HQ including AI'}</button>}
+          {model.phase==='error'&&<p role="alert" className="text-amber-300">{setupError(model.error,isFr)}</p>}
         </div>
 
         {currentTab === 'command-center' && (

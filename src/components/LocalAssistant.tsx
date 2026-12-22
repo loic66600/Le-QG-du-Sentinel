@@ -55,7 +55,7 @@ export function LocalAssistant({language, onNavigate}: {language: Language; onNa
         ? 'Choisissez le modèle IA embarqué, la recherche intégrée ou un modèle Ollama plus performant sur ordinateur.'
         : 'Choose the built-in AI model, built-in search, or a more powerful Ollama model on your computer.'}</p>
     </div>
-    <EmbeddedLocalAI language={language}/>
+    <EmbeddedLocalAI language={language} onNavigate={onNavigate}/>
     <h2 className="text-sm font-bold text-zinc-200">{isFr ? 'Rechercher dans le QG (sans modèle)' : 'Search the HQ (without model)'}</h2>
     <form className="space-y-2" onSubmit={event => {
       event.preventDefault();

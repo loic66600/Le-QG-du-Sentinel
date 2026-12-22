@@ -1,4 +1,5 @@
 import { verifyOfflineCache } from '../offlineStatus';
+import {useEmbeddedModelStatus,prepareEmbeddedModel,setupError} from '../embeddedModel';
 import React, { useState, useEffect, useMemo } from 'react';
 import { Language } from '../types/sentinel';
 import { FIRST_AID_URGENCIES } from '../data/firstAidUrgencies';
@@ -37,6 +38,8 @@ export const MobileInstallModal: React.FC<MobileInstallModalProps> = ({
   const isFr = language === 'fr';
   const [lanIps, setLanIps] = useState<string[]>([]);
   const [swReady, setSwReady] = useState<boolean>(false);
+  const model=useEmbeddedModelStatus();
+  const fullReady=swReady&&model.phase==='cached';
   const [cachingAll, setCachingAll] = useState<boolean>(false);
   const [qrMode, setQrMode] = useState<'https' | 'lan'>('https');
   const [toast, setToast] = useState<string | null>(null);
@@ -78,12 +81,12 @@ export const MobileInstallModal: React.FC<MobileInstallModalProps> = ({
 
   const handlePreCacheOffline = async () => {
     setCachingAll(true);
-    const ready = await verifyOfflineCache(navigator.onLine);
+    const [ready,aiReady] = await Promise.all([verifyOfflineCache(navigator.onLine),prepareEmbeddedModel()]);
     window.dispatchEvent(new Event('qg-offline-checked'));
     setSwReady(ready);
-    setToast(ready
-      ? (isFr ? 'Noyau du QG prêt. Préparez ensuite l’IA locale en Wi-Fi, puis testez en mode avion.' : 'HQ core ready. Next, prepare Local AI on Wi-Fi, then test in airplane mode.')
-      : (isFr ? 'Cache non vérifié. Restez connecté, rechargez la page, puis réessayez.' : 'Cache not verified. Stay online, reload, and try again.'));
+    setToast(ready&&aiReady
+      ? (isFr ? 'QG et IA préparés. Testez le modèle en mode avion.' : 'HQ and AI prepared. Test the model in airplane mode.')
+      : (isFr ? 'Préparation incomplète. Restez connecté et réessayez.' : 'Setup incomplete. Stay online and retry.'));
     setCachingAll(false);
     setTimeout(() => setToast(null), 3500);
   };
@@ -663,13 +666,14 @@ export const MobileInstallModal: React.FC<MobileInstallModalProps> = ({
                   ? '📱 Android (Chrome) : Menu ⋮ → « Installer l’application ». 🍏 iPhone (Safari) : Partager → « Sur l’écran d’accueil ».'
                   : '📱 Android: Menu ⋮ → "Install app". 🍏 iPhone: Share → "Add to Home Screen".'}
               </p>
-              <p className="text-xs text-stone-300">{isFr ? 'Pour l’IA incluse, ouvrez ensuite IA locale et préparez le modèle Qwen (~491 Mo) en Wi-Fi avant la coupure.' : 'For the included AI, open Local AI and prepare the Qwen model (~491 MB) on Wi-Fi before an outage.'}</p>
+              <p className="text-xs text-stone-300">{isFr ? 'L’IA Qwen (~491 Mo) fait partie de la préparation complète en Wi-Fi. Une fois préparée, elle se lance automatiquement dans IA locale.' : 'Qwen AI (~491 MB) is part of full Wi-Fi setup and starts automatically when Local AI opens.'}</p>
             </div>
             <div className="space-y-2">
               {deferredPrompt && (
                 <button
                   onClick={onTriggerInstallPrompt}
-                  className="w-full py-2.5 px-3 rounded-lg bg-amber-500 hover:bg-amber-400 text-black font-mono text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer"
+                  disabled={!fullReady}
+                  className="w-full py-2.5 px-3 rounded-lg bg-amber-500 hover:bg-amber-400 text-black font-mono text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
                 >
                   <Smartphone className="w-4 h-4" />
                   <span>{isFr ? 'Installer l’Application Maintenant' : 'Install App Now'}</span>
@@ -677,16 +681,18 @@ export const MobileInstallModal: React.FC<MobileInstallModalProps> = ({
               )}
               <button
                 onClick={handlePreCacheOffline}
-                disabled={cachingAll}
+                disabled={cachingAll||model.phase==='downloading'||model.phase==='checking'}
                 className="w-full py-2.5 px-3 rounded-lg bg-neutral-900 hover:bg-neutral-800 border border-amber-500/60 text-amber-300 font-mono text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${cachingAll ? 'animate-spin' : ''}`} />
                 <span>
-                  {cachingAll ? (isFr ? 'Vérification…' : 'Checking…') : swReady
-                    ? (isFr ? 'Revérifier le hors-ligne' : 'Recheck offline mode')
-                    : (isFr ? 'Préparer le hors-ligne' : 'Prepare offline mode')}
+                  {model.phase==='downloading' ? `${isFr?'Préparation complète':'Full setup'} ${model.progress}%` : cachingAll ? (isFr ? 'Vérification…' : 'Checking…') : fullReady
+                    ? (isFr ? 'Revérifier le QG et son IA' : 'Recheck HQ and AI')
+                    : (isFr ? 'Préparer le QG et son IA' : 'Prepare HQ and AI')}
                 </span>
               </button>
+              {model.phase==='downloading'&&<progress className="w-full" value={model.progress} max={100}/>}
+              {model.phase==='error'&&<p role="alert" className="text-amber-300 text-xs">{setupError(model.error,isFr)}</p>}
             </div>
           </div>
         </div>

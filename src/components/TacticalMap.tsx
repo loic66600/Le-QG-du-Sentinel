@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Language } from '../types/sentinel';
 import { FRANCE_EXTENDED_POIS } from '../data/franceMapDatabase';
+import {OfflineDetailedMap,addDetailedArchive,type OfflineArchive} from './OfflineDetailedMap';
 import L from 'leaflet';
 import type { FeatureCollection, Polygon, MultiPolygon, LineString, MultiLineString, Point } from 'geojson';
 import {
@@ -480,7 +481,14 @@ export const TacticalMap: React.FC<TacticalMapProps> = ({ language }) => {
   const mapInstanceRef = useRef<L.Map | null>(null);
   const onlineTilesRef = useRef<L.TileLayer | null>(null);
   const localAreasRef = useRef<Map<string, L.LatLngBounds>>(new Map());
-  const [detailMap, setDetailMap] = useState(false);
+  const [detailMap, setDetailMap] = useState(() => navigator.onLine);
+  const [localArchive,setLocalArchive]=useState<OfflineArchive|null>(null);
+  const [useArchive,setUseArchive]=useState(false);
+  const [archiveError,setArchiveError]=useState(false);
+  const [archiveOutside,setArchiveOutside]=useState(false);
+  const archiveRef=useRef<OfflineArchive|null>(null);
+  const [showArchivePanel,setShowArchivePanel]=useState(()=>!navigator.onLine);
+  const archiveMode=!detailMap&&useArchive&&localArchive!==null&&!archiveError;
   const [networkDetected, setNetworkDetected] = useState(() => navigator.onLine);
   const [offlineMapStatus, setOfflineMapStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [roadMapStatus, setRoadMapStatus] = useState<'loading' | 'ready' | 'error'>('loading');
@@ -866,6 +874,7 @@ export const TacticalMap: React.FC<TacticalMapProps> = ({ language }) => {
         attributionControl: false
       });
 
+      L.control.attribution({position:'bottomleft',prefix:false}).addTo(map);
       map.createPane('administrative-outline');
       map.getPane('administrative-outline')!.style.zIndex = '190';
       map.createPane('offline-roads');
@@ -875,8 +884,9 @@ export const TacticalMap: React.FC<TacticalMapProps> = ({ language }) => {
       map.getPane('offline-cities')!.style.zIndex = '196';
       map.getPane('offline-cities')!.style.pointerEvents = 'none';
       onlineTilesRef.current = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        maxZoom: 18,
-        minZoom: 3
+        maxZoom: 19,
+        minZoom: 3,
+        attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>'
       });
 
       const markersLayer = L.layerGroup().addTo(map);
@@ -1017,7 +1027,7 @@ export const TacticalMap: React.FC<TacticalMapProps> = ({ language }) => {
   useEffect(() => {
     const sync = () => {
       setNetworkDetected(navigator.onLine);
-      if (!navigator.onLine) setDetailMap(false);
+      if (!navigator.onLine) {setDetailMap(false); if (archiveRef.current){setUseArchive(true);setShowArchivePanel(false);}else setShowArchivePanel(true);}
     };
     window.addEventListener('online', sync);
     window.addEventListener('offline', sync);
@@ -1039,6 +1049,7 @@ export const TacticalMap: React.FC<TacticalMapProps> = ({ language }) => {
       if ((!loaded && failures >= 2) || failures >= 6) {
         setOnlineMapError(true);
         setDetailMap(false);
+        if(archiveRef.current){setUseArchive(true);}else{setShowArchivePanel(true);}
       }
     };
     tiles.on('tileload', onTileLoad).on('tileerror', onTileError).addTo(map);
@@ -1047,6 +1058,26 @@ export const TacticalMap: React.FC<TacticalMapProps> = ({ language }) => {
       if (mapInstanceRef.current === map && map.hasLayer(tiles)) map.removeLayer(tiles);
     };
   }, [detailMap, networkDetected]);
+
+  const selectLocalArchive = (archive: OfflineArchive, activate=true) => {
+    archiveRef.current=archive;setLocalArchive(archive);setArchiveError(false);
+    if(activate || !navigator.onLine){setDetailMap(false);setUseArchive(true);setShowArchivePanel(false);}
+  };
+  useEffect(()=>{
+    const map=mapInstanceRef.current;
+    if(!archiveMode||!localArchive||!map)return;
+    const [west,south,east,north]=localArchive.bounds;
+    const bounds=L.latLngBounds([south,west],[north,east]);
+    const check=()=>setArchiveOutside(!bounds.contains(map.getCenter()));
+    let layer:L.GridLayer|undefined;let active=true;
+    try{
+      layer=addDetailedArchive(map,localArchive);
+      if(!bounds.contains(map.getCenter()))map.fitBounds(bounds,{padding:[10,10],maxZoom:10,animate:false});
+      check();map.on('moveend',check);
+      layer.on('tileerror',()=>{if(active)setArchiveError(true);});
+    }catch{setArchiveError(true);}
+    return ()=>{active=false;map.off('moveend',check);if(layer)layer.remove();};
+  },[archiveMode,localArchive]);
 
   // Render temporary clicked pin
   useEffect(() => {
@@ -1527,14 +1558,18 @@ export const TacticalMap: React.FC<TacticalMapProps> = ({ language }) => {
     <div className="space-y-3 sm:space-y-4 min-w-0">
       <section aria-label={isFr ? 'Fond de carte' : 'Basemap'} className="rounded-xl border border-[#3a4354] bg-[#242a34] p-3 space-y-2">
         <div className="flex flex-wrap items-center gap-2">
-          <button type="button" aria-pressed={!detailMap} onClick={() => { setDetailMap(false); setOnlineMapError(false); }}
-            className={`rounded-lg border px-3 py-2 text-xs font-bold ${detailMap ? 'border-[#3a4354] text-white' : 'border-amber-500 bg-amber-500 text-black'}`}>
-            {isFr ? 'Carte hors ligne' : 'Offline map'}
-          </button>
           <button type="button" aria-pressed={detailMap} disabled={!networkDetected}
-            onClick={() => { setOnlineMapError(false); setDetailMap(true); }}
+            onClick={() => {setOnlineMapError(false);setDetailMap(true);setUseArchive(false);}}
             className={`rounded-lg border px-3 py-2 text-xs font-bold disabled:opacity-50 ${detailMap ? 'border-amber-500 bg-amber-500 text-black' : 'border-[#3a4354] text-white'}`}>
             {isFr ? 'Carte détaillée en ligne' : 'Detailed online map'}
+          </button>
+          <button type="button" aria-pressed={archiveMode} onClick={() => {setShowArchivePanel(true);if(localArchive)selectLocalArchive(localArchive);}}
+            className={`rounded-lg border px-3 py-2 text-xs font-bold ${archiveMode ? 'border-amber-500 bg-amber-500 text-black' : 'border-[#3a4354] text-white'}`}>
+            {isFr ? 'Carte détaillée hors ligne' : 'Detailed offline map'}
+          </button>
+          <button type="button" aria-pressed={!detailMap&&!archiveMode} onClick={() => {setDetailMap(false);setUseArchive(false);setOnlineMapError(false);}}
+            className={`rounded-lg border px-3 py-2 text-xs font-bold ${!detailMap&&!archiveMode ? 'border-amber-500 bg-amber-500 text-black' : 'border-[#3a4354] text-white'}`}>
+            {isFr ? 'Aperçu de secours' : 'Backup overview'}
           </button>
           <select aria-label={isFr ? 'Département ou collectivité' : 'Department or territory'}
             value={selectedAreaCode} disabled={offlineMapStatus !== 'ready'}
@@ -1553,21 +1588,16 @@ export const TacticalMap: React.FC<TacticalMapProps> = ({ language }) => {
           </select>
         </div>
         <p role="status" className="text-xs text-zinc-200">
-          {onlineMapError
-            ? (isFr ? 'Carte en ligne indisponible : retour au fond intégré. ' : 'Online map unavailable: using the built-in basemap. ')
-            : ''}
-          {offlineMapStatus === 'error'
-            ? (isFr ? 'Fond intégré non chargé. Reconnectez-vous et préparez le hors-ligne.' : 'Built-in map could not load. Reconnect and prepare offline mode.')
-            : offlineMapStatus === 'loading'
-              ? (isFr ? 'Chargement du fond intégré…' : 'Loading the built-in basemap…')
-              : (isFr ? 'France métropolitaine : grands axes et villes (fond général ancien, non exhaustif). Outre-mer : couverture routière très limitée. Pas de navigation rue par rue. Vérifiez les repères sur place.' : 'Metropolitan France: major roads and towns (generalised, older, incomplete data). Overseas: very limited road coverage. No street-by-street navigation. Verify points locally.')}
+          {onlineMapError && (isFr ? 'Carte en ligne indisponible. ' : 'Online map unavailable. ')}
+          {archiveError && (isFr ? 'Carte locale illisible. Réimportez-la. ' : 'Local map unreadable. Reimport it. ')}
+          {detailMap ? (isFr?'Carte OpenStreetMap détaillée : rues, bâtiments à fort zoom. Connexion requise.':'Detailed OpenStreetMap: streets and buildings at high zoom. Internet required.') : archiveMode ? (archiveOutside?(isFr?'Vous êtes hors de la zone importée ; seul l’aperçu de secours couvre cet endroit.':'Outside the imported area; only the backup overview covers this spot.'):(isFr?`Carte stockée : ${localArchive?.name}. Zoomez pour voir rues et bâtiments. Vérifiez les repères sur place.`:`Stored map: ${localArchive?.name}. Zoom in for streets and buildings. Verify points locally.`)) : (isFr?'Aperçu de secours : limites, grands axes et villes, pas les rues ni les bâtiments. Pour vous repérer à pied, importez une carte détaillée avant la coupure.':'Backup overview: boundaries, major roads and towns, not streets or buildings. Import a detailed map before an outage.')}
         </p>
-        {!detailMap && roadMapStatus !== 'ready' && <p role="status" className="text-xs text-zinc-300">{roadMapStatus === 'error' ? (isFr ? 'Routes non chargées : préparez le hors-ligne.' : 'Roads not loaded: prepare offline mode.') : (isFr ? 'Chargement des routes et villes…' : 'Loading roads and towns…')}</p>}
-        {!detailMap && roadMapStatus === 'ready' && <p className="text-xs text-zinc-300">{isFr ? 'Trait brun : axe principal · Trait clair : autre route représentée' : 'Brown: major road · Light: other mapped road'}</p>}
+        <button type="button" className="text-xs font-bold text-amber-300 underline" onClick={()=>setShowArchivePanel(v=>!v)}>{showArchivePanel?(isFr?'Masquer la préparation de cartes':'Hide map preparation'):(isFr?'Télécharger / importer une carte hors ligne':'Download / import an offline map')}</button>
+        <div className={showArchivePanel?'block':'hidden'}><OfflineDetailedMap language={language} selected={localArchive?.key||null} onSelect={(a,activate=true)=>selectLocalArchive(a,activate)} onRemove={key=>{if(archiveRef.current?.key===key){archiveRef.current=null;setLocalArchive(null);setUseArchive(false);}}}/></div>
         <p className="text-[11px] text-zinc-300">
-          <a className="underline" href={mapSource} target="_blank" rel="noreferrer">Contours administratifs 2026 · data.gouv.fr / IGN · ODbL</a>
-          {!detailMap && <> · <a className="underline" href={roadSource} target="_blank" rel="noreferrer">Natural Earth 1:10m · 2021–2022 · domaine public</a></>}
-          {detailMap && <> · <a className="underline" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a></>}
+          <a className="underline" href={mapSource} target="_blank" rel="noreferrer">IGN · ODbL</a>
+          {!detailMap&&!archiveMode && <> · <a className="underline" href={roadSource} target="_blank" rel="noreferrer">Natural Earth 1:10m</a></>}
+          {(detailMap||archiveMode) && <> · <a className="underline" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a>{archiveMode && <> · <a className="underline" href="https://bbbike.org" target="_blank" rel="noreferrer">BBBike</a></>}</>}
         </p>
       </section>
       {/* 1. BARRE ULTRA-COMPACTE AVEC 2 MENUS DÉROULANTS (IDÉAL MOBILE & PC) */}
@@ -2028,12 +2058,14 @@ export const TacticalMap: React.FC<TacticalMapProps> = ({ language }) => {
             {/* Boutons Zoom + / - */}
             <div className="absolute right-3 bottom-3 flex flex-col gap-1.5 z-[500]">
               <button
+                aria-label={isFr ? 'Zoom avant' : 'Zoom in'}
                 onClick={() => mapInstanceRef.current?.zoomIn()}
                 className="w-9 h-9 rounded-lg bg-[#242a34]/95 border border-[#3a4354] text-white flex items-center justify-center shadow-md cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
               </button>
               <button
+                aria-label={isFr ? 'Zoom arrière' : 'Zoom out'}
                 onClick={() => mapInstanceRef.current?.zoomOut()}
                 className="w-9 h-9 rounded-lg bg-[#242a34]/95 border border-[#3a4354] text-white flex items-center justify-center shadow-md cursor-pointer"
               >
