@@ -25,3 +25,7 @@ project-nomad-main/
 survival-llm-main/
 Sentinel_Pack_Survie/
 GITHUB_LE_QG_DU_SENTINEL/
+
+# Pinned model is materialised and checksum-verified at build time
+public/models/*.gguf
+public/models/*.part

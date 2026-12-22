@@ -82,7 +82,7 @@ export const MobileInstallModal: React.FC<MobileInstallModalProps> = ({
     window.dispatchEvent(new Event('qg-offline-checked'));
     setSwReady(ready);
     setToast(ready
-      ? (isFr ? 'Application prête. Testez-la une fois en mode avion.' : 'App ready. Try it once in airplane mode.')
+      ? (isFr ? 'Noyau du QG prêt. Préparez ensuite l’IA locale en Wi-Fi, puis testez en mode avion.' : 'HQ core ready. Next, prepare Local AI on Wi-Fi, then test in airplane mode.')
       : (isFr ? 'Cache non vérifié. Restez connecté, rechargez la page, puis réessayez.' : 'Cache not verified. Stay online, reload, and try again.'));
     setCachingAll(false);
     setTimeout(() => setToast(null), 3500);
@@ -663,6 +663,7 @@ export const MobileInstallModal: React.FC<MobileInstallModalProps> = ({
                   ? '📱 Android (Chrome) : Menu ⋮ → « Installer l’application ». 🍏 iPhone (Safari) : Partager → « Sur l’écran d’accueil ».'
                   : '📱 Android: Menu ⋮ → "Install app". 🍏 iPhone: Share → "Add to Home Screen".'}
               </p>
+              <p className="text-xs text-stone-300">{isFr ? 'Pour l’IA incluse, ouvrez ensuite IA locale et préparez le modèle Qwen (~491 Mo) en Wi-Fi avant la coupure.' : 'For the included AI, open Local AI and prepare the Qwen model (~491 MB) on Wi-Fi before an outage.'}</p>
             </div>
             <div className="space-y-2">
               {deferredPrompt && (

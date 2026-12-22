@@ -1034,8 +1034,8 @@ pause
               ggufLabel: 'Granite-3.1-8B-Q4_K_M.gguf (4.9 Go)',
               size: '4.9 Go (0 réponse dangereuse)',
               desc: isFr
-                ? 'Certifié par le benchmark Survival-LLM : 0 conseil médical dangereux sur les 22 tests critiques d’urgence.'
-                : 'Verified by Survival-LLM benchmark: 0 harmful answers across 22 emergency tests.'
+                ? 'Modèle généraliste, non validé pour les décisions médicales ou d’urgence.'
+                : 'General-purpose model, not validated for medical or emergency decisions.'
             },
             {
               ramMin: 32,

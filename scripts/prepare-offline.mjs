@@ -2,10 +2,10 @@ import {createHash} from 'node:crypto';
 import {readFile, readdir, writeFile, access} from 'node:fs/promises';
 const dist = new URL('../dist/', import.meta.url);
 const assets = (await readdir(new URL('assets/', dist), {withFileTypes: true}))
-  .filter(entry => entry.isFile() && /-[\w-]{8,}\.(js|css|png|svg|jpe?g|webp|woff2?|webmanifest)$/.test(entry.name))
+  .filter(entry => entry.isFile() && /-[\w-]{8,}\.(js|css|png|svg|jpe?g|webp|woff2?|webmanifest|wasm)$/.test(entry.name))
   .map(entry => 'assets/' + entry.name).sort();
 const worker = await readFile(new URL('../public/sw.js', import.meta.url), 'utf8');
-const precache = ['index.html', 'manifest.webmanifest', 'assets/aistudio/noir_233aab2b.png', 'maps/departements-france-2026.geojson', ...assets];
+const precache = ['index.html', 'manifest.webmanifest', 'assets/aistudio/noir_233aab2b.png', 'maps/departements-france-2026.geojson', 'maps/routes-france-ne.geojson', 'maps/villes-france-ne.geojson', ...assets];
 if (!assets.some(path => path.endsWith('.js')) || !assets.some(path => path.endsWith('.css'))) {
   throw new Error('Production JS/CSS missing from offline bundle');
 }

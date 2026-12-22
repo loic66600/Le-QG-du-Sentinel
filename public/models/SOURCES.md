@@ -1,0 +1,3 @@
+# Modèle IA embarqué
+
+Qwen2.5-0.5B-Instruct, GGUF Q4_K_M, 491 400 032 octets (~491 Mo décimaux), Apache-2.0. Modèle distribué avec le QG par son processus de compilation, téléchargé depuis la source officielle épinglée, contrôlé par SHA-256. [Fiche du modèle](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF). Licence reproduite dans LICENSE-Qwen.txt. Qwen n'est pas un produit médical ou un service d'urgence. Le poids est hébergé avec la PWA et conservé dans le stockage privé du navigateur après préparation sur Wi-Fi. Le moteur wllama (MIT) utilise llama.cpp via WebAssembly, sans API distante. Le modèle plus puissant Ollama est séparé et peut être configuré sur ordinateur.

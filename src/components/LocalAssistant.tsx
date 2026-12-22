@@ -1,4 +1,6 @@
 import {useState} from 'react';
+import {OllamaLocalChat} from './OllamaLocalChat';
+import {EmbeddedLocalAI} from './EmbeddedLocalAI';
 import {ArrowRight, MapPin, Package, Search, Shield, ZapOff} from 'lucide-react';
 import type {Language, NavTab} from '../types/sentinel';
 
@@ -48,11 +50,13 @@ export function LocalAssistant({language, onNavigate}: {language: Language; onNa
   const links = results?.length ? results : destinations;
   return <section aria-labelledby="local-assistant-title" className="mx-auto max-w-3xl space-y-4 rounded-2xl border border-[#3a4354] bg-[#242a34] p-4 sm:p-6">
     <div>
-      <h1 id="local-assistant-title" className="text-xl font-black text-white">{isFr ? 'Assistant local' : 'Local assistant'}</h1>
+      <h1 id="local-assistant-title" className="text-xl font-black text-white">{isFr ? 'Assistant & IA locale' : 'Local assistant & AI'}</h1>
       <p className="mt-1 text-sm text-zinc-300">{isFr
-        ? 'Retrouvez une rubrique du QG sans réseau. Les mots sont traités sur cet appareil, sans compte ni téléchargement de modèle. Cet assistant ne génère pas de conseils.'
-        : 'Find a section of the HQ offline. Your words are processed on this device. No account or model download is required. This assistant does not generate advice.'}</p>
+        ? 'Choisissez le modèle IA embarqué, la recherche intégrée ou un modèle Ollama plus performant sur ordinateur.'
+        : 'Choose the built-in AI model, built-in search, or a more powerful Ollama model on your computer.'}</p>
     </div>
+    <EmbeddedLocalAI language={language}/>
+    <h2 className="text-sm font-bold text-zinc-200">{isFr ? 'Rechercher dans le QG (sans modèle)' : 'Search the HQ (without model)'}</h2>
     <form className="space-y-2" onSubmit={event => {
       event.preventDefault();
       const value = query.trim();
@@ -80,6 +84,7 @@ export function LocalAssistant({language, onNavigate}: {language: Language; onNa
         <span className="flex-1">{label[language]}</span><ArrowRight size={16} className="shrink-0" aria-hidden="true"/>
       </button>)}
     </div>
+    <OllamaLocalChat language={language} onNavigate={onNavigate}/>
     <p className="text-xs text-zinc-300">{isFr ? 'Ce n’est pas un service d’urgence. En France, en cas d’urgence médicale : 15 ou 112.' : 'This is not an emergency service. For a medical emergency in France, call 15 or 112.'}</p>
   </section>;
 }

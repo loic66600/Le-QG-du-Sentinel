@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Language } from '../types/sentinel';
 import { FRANCE_EXTENDED_POIS } from '../data/franceMapDatabase';
 import L from 'leaflet';
-import type { FeatureCollection, Polygon, MultiPolygon } from 'geojson';
+import type { FeatureCollection, Polygon, MultiPolygon, LineString, MultiLineString, Point } from 'geojson';
 import {
   Compass,
   Layers,
@@ -25,6 +25,11 @@ import {
 
 type MapArea = { code: string; nom: string };
 const offlineMapAsset = 'maps/departements-france-2026.geojson';
+const roadsAsset = 'maps/routes-france-ne.geojson';
+const citiesAsset = 'maps/villes-france-ne.geojson';
+type Road = { type: string; label?: string; min_zoom: number };
+type City = { NAME: string; NAME_FR?: string; POP_MAX: number };
+const roadSource = 'https://www.naturalearthdata.com/downloads/10m-cultural-vectors/roads/';
 const mapSource = 'https://www.data.gouv.fr/datasets/contours-administratifs';
 
 interface TacticalMapProps {
@@ -478,6 +483,7 @@ export const TacticalMap: React.FC<TacticalMapProps> = ({ language }) => {
   const [detailMap, setDetailMap] = useState(false);
   const [networkDetected, setNetworkDetected] = useState(() => navigator.onLine);
   const [offlineMapStatus, setOfflineMapStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [roadMapStatus, setRoadMapStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [offlineAreas, setOfflineAreas] = useState<MapArea[]>([]);
   const [selectedAreaCode, setSelectedAreaCode] = useState('');
   const [onlineMapError, setOnlineMapError] = useState(false);
@@ -862,6 +868,12 @@ export const TacticalMap: React.FC<TacticalMapProps> = ({ language }) => {
 
       map.createPane('administrative-outline');
       map.getPane('administrative-outline')!.style.zIndex = '190';
+      map.createPane('offline-roads');
+      map.getPane('offline-roads')!.style.zIndex = '195';
+      map.getPane('offline-roads')!.style.pointerEvents = 'none';
+      map.createPane('offline-cities');
+      map.getPane('offline-cities')!.style.zIndex = '196';
+      map.getPane('offline-cities')!.style.pointerEvents = 'none';
       onlineTilesRef.current = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 18,
         minZoom: 3
@@ -952,6 +964,55 @@ export const TacticalMap: React.FC<TacticalMapProps> = ({ language }) => {
       .catch(() => { if (active) setOfflineMapStatus('error'); });
     return () => { active = false; controller.abort(); };
   }, []);
+
+  // Static cartography: no tile or network service is needed after precaching.
+  useEffect(() => {
+    if (detailMap) return;
+    const map = mapInstanceRef.current;
+    if (!map) return;
+    const controller = new AbortController();
+    const base = new URL(import.meta.env.BASE_URL, document.baseURI);
+    let active = true;
+    const roads = L.layerGroup().addTo(map);
+    const cities = L.layerGroup().addTo(map);
+    let data: FeatureCollection<LineString | MultiLineString, Road> | null = null;
+    let labels: FeatureCollection<Point, City> | null = null;
+    const draw = () => {
+      if (!active || !data || !labels) return;
+      const zoom = map.getZoom();
+      roads.clearLayers(); cities.clearLayers();
+      L.geoJSON(data, {
+        pane: 'offline-roads', interactive: false,
+        filter: feature => zoom >= 7 || feature.properties.type !== 'Road',
+        style: feature => ({color: feature?.properties.type === 'Major Highway' ? '#9a592a' : '#f7f5ea',
+          weight: feature?.properties.type === 'Major Highway' ? (zoom >= 8 ? 2.5 : 1.6) : (zoom >= 8 ? 1.8 : 1), opacity: 0.94})
+      }).addTo(roads);
+      L.geoJSON(labels, {
+        filter: feature => feature.properties.POP_MAX >= (zoom <= 5 ? 500000 : zoom <= 6 ? 150000 : zoom <= 7 ? 40000 : 0),
+        pointToLayer: (feature, latlng) => {
+          const label = document.createElement('span');
+          label.textContent = feature.properties.NAME_FR || feature.properties.NAME;
+          return L.marker(latlng, {pane:'offline-cities', interactive: false, keyboard: false, icon: L.divIcon({
+            className:'qg-offline-city', html: label, iconAnchor: [0, 0]
+          })});
+        }
+      }).addTo(cities);
+    };
+    const load = async (path: string) => {
+      const response = await fetch(new URL(path, base), {signal: controller.signal});
+      if (!response.ok) throw new Error('Offline cartography unavailable');
+      const result = await response.json();
+      if (result?.type !== 'FeatureCollection' || !result.features.length) throw new Error('Invalid offline cartography');
+      return result;
+    };
+    setRoadMapStatus('loading');
+    Promise.all([load(roadsAsset), load(citiesAsset)]).then(([r,c]) => {
+      if (!active) return;
+      data = r; labels = c; draw(); setRoadMapStatus('ready');
+    }).catch(() => {if (active) setRoadMapStatus('error');});
+    map.on('zoomend', draw);
+    return () => {active = false; controller.abort(); map.off('zoomend',draw); roads.remove(); cities.remove();};
+  }, [detailMap]);
 
   useEffect(() => {
     const sync = () => {
@@ -1499,10 +1560,13 @@ export const TacticalMap: React.FC<TacticalMapProps> = ({ language }) => {
             ? (isFr ? 'Fond intégré non chargé. Reconnectez-vous et préparez le hors-ligne.' : 'Built-in map could not load. Reconnect and prepare offline mode.')
             : offlineMapStatus === 'loading'
               ? (isFr ? 'Chargement du fond intégré…' : 'Loading the built-in basemap…')
-              : (isFr ? 'France métropolitaine et outre-mer. Fond simplifié, sans rues ni itinéraires. Vérifiez sur place les informations des repères.' : 'Metropolitan and overseas France. Simplified boundaries, no streets or routing. Verify map points locally.')}
+              : (isFr ? 'France métropolitaine : grands axes et villes (fond général ancien, non exhaustif). Outre-mer : couverture routière très limitée. Pas de navigation rue par rue. Vérifiez les repères sur place.' : 'Metropolitan France: major roads and towns (generalised, older, incomplete data). Overseas: very limited road coverage. No street-by-street navigation. Verify points locally.')}
         </p>
+        {!detailMap && roadMapStatus !== 'ready' && <p role="status" className="text-xs text-zinc-300">{roadMapStatus === 'error' ? (isFr ? 'Routes non chargées : préparez le hors-ligne.' : 'Roads not loaded: prepare offline mode.') : (isFr ? 'Chargement des routes et villes…' : 'Loading roads and towns…')}</p>}
+        {!detailMap && roadMapStatus === 'ready' && <p className="text-xs text-zinc-300">{isFr ? 'Trait brun : axe principal · Trait clair : autre route représentée' : 'Brown: major road · Light: other mapped road'}</p>}
         <p className="text-[11px] text-zinc-300">
           <a className="underline" href={mapSource} target="_blank" rel="noreferrer">Contours administratifs 2026 · data.gouv.fr / IGN · ODbL</a>
+          {!detailMap && <> · <a className="underline" href={roadSource} target="_blank" rel="noreferrer">Natural Earth 1:10m · 2021–2022 · domaine public</a></>}
           {detailMap && <> · <a className="underline" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a></>}
         </p>
       </section>

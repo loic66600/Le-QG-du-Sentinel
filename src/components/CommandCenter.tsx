@@ -158,8 +158,8 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
         >
           <Sparkles className="w-5 h-5 text-amber-400 shrink-0" aria-hidden="true" />
           <span className="min-w-0 flex-1">
-            <span className="block text-sm font-bold text-white">{isFr ? 'Assistant local' : 'Local assistant'}</span>
-            <span className="block text-xs text-zinc-300">{isFr ? 'Retrouver une rubrique sans réseau.' : 'Find a section without a connection.'}</span>
+            <span className="block text-sm font-bold text-white">{isFr ? 'IA locale' : 'Local AI'}</span>
+            <span className="block text-xs text-zinc-300">{isFr ? 'Recherche hors ligne et modèle local facultatif.' : 'Offline search and optional local model.'}</span>
           </span>
           <ArrowRight className="w-4 h-4 text-amber-400 shrink-0" aria-hidden="true" />
         </button>

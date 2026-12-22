@@ -83,8 +83,8 @@ export default function App() {
             : (isFr ? 'Hors-ligne non vérifié' : 'Offline not verified')}</strong>
           {' · '}{online ? (isFr ? 'Réseau détecté' : 'Network detected') : (isFr ? 'Sans connexion' : 'Offline')}
           <p className="mt-1 text-zinc-300">{isFr
-            ? 'Le fond de carte simplifié est intégré. La carte détaillée et les téléchargements peuvent demander une connexion ou une préparation.'
-            : 'The simplified map is included. Detailed maps and downloads may need a connection or separate setup.'}</p>
+            ? 'Les grands axes et villes de métropole sont intégrés (fond général). La carte détaillée nécessite une connexion. Préparez aussi le modèle embarqué dans IA locale.'
+            : 'Mainland major roads and towns are included (overview map). Detailed maps require a connection. Also prepare the built-in model in Local AI.'}</p>
         </div>
 
         {currentTab === 'command-center' && (
