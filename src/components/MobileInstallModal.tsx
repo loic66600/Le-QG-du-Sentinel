@@ -14,7 +14,6 @@ import {
   X,
   RefreshCw,
   Globe,
-  ShieldAlert,
   QrCode
 } from 'lucide-react';
 
@@ -87,43 +86,6 @@ export const MobileInstallModal: React.FC<MobileInstallModalProps> = ({
       : (isFr ? 'Cache non vérifié. Restez connecté, rechargez la page, puis réessayez.' : 'Cache not verified. Stay online, reload, and try again.'));
     setCachingAll(false);
     setTimeout(() => setToast(null), 3500);
-  };
-
-  const handleDownloadFirewallUnblocker = () => {
-    const bat = `@echo off
-chcp 65001 >nul
-echo ============================================================================
-echo   LE QG DU SENTINEL - DEBLOCAGE WI-FI LOCAL WINDOWS (PORT 3000)
-echo ============================================================================
-echo.
-echo Ce script autorise votre telephone sur le meme Wi-Fi a ouvrir :
-echo   ${primaryLanUrl}
-echo.
-netsh advfirewall firewall delete rule name="QG Sentinel WiFi Port 3000" >nul 2>&1
-netsh advfirewall firewall add rule name="QG Sentinel WiFi Port 3000" dir=in action=allow protocol=TCP localport=3000 profile=any
-netsh advfirewall firewall add rule name="QG Sentinel WiFi Port 3001" dir=in action=allow protocol=TCP localport=3001 profile=any
-echo.
-echo [OK] Pare-feu Windows ouvert pour le port 3000 et 3001 !
-echo Vous pouvez maintenant ouvrir ${primaryLanUrl} sur votre telephone.
-echo.
-pause
-`;
-    const blob = new Blob([bat], { type: 'application/x-bat;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'Debloquer-WiFi-Local-Windows.bat';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-
-    setToast(
-      isFr
-        ? '✓ Script « Debloquer-WiFi-Local-Windows.bat » téléchargé : faites Clic-Droit → Exécuter en tant qu’administrateur.'
-        : '✓ Firewall script downloaded: Right-click → Run as Administrator.'
-    );
-    setTimeout(() => setToast(null), 5000);
   };
 
   // Generates a 100% Standalone Single-File Mobile HTML App with native-grade Mobile UX/UI
@@ -289,14 +251,14 @@ pause
       <div class="brand-main">LE QG DU SENTINEL</div>
       <div class="brand-sub">LE QUARTIER GÉNÉRAL</div>
     </div>
-    <span class="badge-offline">⚡ 100% HORS-LIGNE</span>
+    <span class="badge-offline">⚡ FICHE DE POCHE</span>
   </header>
 
-  <main id="app-content"></main>
+  <p style="font-size:12px;padding:8px;color:#ddd">Repères indicatifs, pas un service d’urgence ni un avis médical. 15 ou 112 en France. Vérifiez la disponibilité et la qualité de l’eau sur place.</p><main id="app-content"></main>
 
   <nav>
     <button id="tab-secours" class="active" onclick="showTab('secours')"><span class="ico">🫀</span><span>Secours</span></button>
-    <button id="tab-eau" onclick="showTab('eau')"><span class="ico">💧</span><span>Carte/Eau</span></button>
+    <button id="tab-eau" onclick="showTab('eau')"><span class="ico">💧</span><span>Repères</span></button>
     <button id="tab-meds" onclick="showTab('meds')"><span class="ico">💊</span><span>Médic.</span></button>
     <button id="tab-blackout" onclick="showTab('blackout')"><span class="ico">⚡</span><span>Blackout</span></button>
     <button id="tab-famille" onclick="showTab('famille')"><span class="ico">🚨</span><span>QG / SOS</span></button>
@@ -396,12 +358,12 @@ pause
       });
       el.innerHTML = \`
         <div class="hero-box">
-          <div style="font-size:11px;color:#38bdf8;font-weight:800;">CARTE & REPÈRES DE FRANCE HORS-LIGNE</div>
+          <div style="font-size:11px;color:#38bdf8;font-weight:800;">LISTE DE REPÈRES · À VÉRIFIER</div>
           <div style="font-size:16px;font-weight:900;color:#fff;margin-top:2px;">Eau, Lacs, Hôpitaux, Forêts & TDF (\${filtered.length})</div>
         </div>
         <div class="chips">
           <button class="chip \${waterFilter === 'all' ? 'active' : ''}" onclick="setWaterFilter('all')">Tous (\${POIS.length})</button>
-          <button class="chip \${waterFilter === 'water' ? 'active' : ''}" onclick="setWaterFilter('water')">💧 Eau Potable</button>
+          <button class="chip \${waterFilter === 'water' ? 'active' : ''}" onclick="setWaterFilter('water')">💧 Eau signalée potable</button>
           <button class="chip \${waterFilter === 'lakes' ? 'active' : ''}" onclick="setWaterFilter('lakes')">🌊 Lacs & Plans d'Eau</button>
           <button class="chip \${waterFilter === 'water-raw' ? 'active' : ''}" onclick="setWaterFilter('water-raw')">🚰 Sources / Eau Brute</button>
           <button class="chip \${waterFilter === 'medical' ? 'active' : ''}" onclick="setWaterFilter('medical')">🏥 Hôpitaux & Cliniques</button>
@@ -411,7 +373,7 @@ pause
         <input id="eau-search" type="text" placeholder="Chercher dépt (ex: 66), ville, lac, clinique, forêt..." value="\${q}" oninput="renderEau(this.value)" />
       \` + filtered.slice(0, 120).map(p => \`
         <div class="card">
-          <span class="tag">\${p.type === 'water' ? '💧 EAU POTABLE' : isLake(p) ? '🌊 PLAN D’EAU / LAC' : p.type === 'water-raw' ? '🚰 SOURCE / EAU BRUTE' : p.type === 'medical' ? '🏥 HÔPITAL / CLINIQUE' : p.type === 'camp' ? '🌲 GRANDE FORÊT' : p.type === 'radio' ? '📡 ÉMETTEUR TDF' : '🏕️ REFUGE'} · \${p.regionId.toUpperCase()}</span>
+          <span class="tag">\${p.type === 'water' ? '💧 EAU SIGNALÉE POTABLE' : isLake(p) ? '🌊 PLAN D’EAU / LAC' : p.type === 'water-raw' ? '🚰 SOURCE / EAU BRUTE' : p.type === 'medical' ? '🏥 HÔPITAL / CLINIQUE' : p.type === 'camp' ? '🌲 GRANDE FORÊT' : p.type === 'radio' ? '📡 ÉMETTEUR TDF' : '🏕️ REFUGE'} · \${p.regionId.toUpperCase()}</span>
           <div class="card-title">\${p.name}</div>
           <p style="font-size:12px;color:#38bdf8;font-weight:bold;margin-bottom:4px;">GPS WGS84 : \${p.lat.toFixed(4)}°N, \${p.lon.toFixed(4)}°E</p>
           <p style="font-size:12px;color:#d6d3d1;">\${p.notes || ''}</p>
@@ -425,7 +387,7 @@ pause
       el.innerHTML = \`
         <div class="hero-box">
           <div style="font-size:11px;color:#34d399;font-weight:800;">PHARMACIE DE SURVIE</div>
-          <div style="font-size:16px;font-weight:900;color:#fff;margin-top:2px;">Posologies Adultes/Enfants & Contre-indications</div>
+          <div style="font-size:16px;font-weight:900;color:#fff;margin-top:2px;">Repères à vérifier dans la notice et avec un professionnel</div>
         </div>
         <input type="text" placeholder="Rechercher molécule ou symptôme (ex: fièvre, douleur)..." value="\${q}" oninput="renderMeds(this.value)" />
       \` + filtered.map(d => \`
@@ -457,7 +419,7 @@ pause
         </div>
         <div class="card">
           <div class="card-title">💧 Les 200 Litres Cachés du Chauffe-Eau (Cumulus)</div>
-          <p style="font-size:13px;color:#e7e5e4;">Coupez le disjoncteur du chauffe-eau, fermez la vanne d'arrivée d'eau de la rue, ouvrez un robinet d'eau chaude à l'étage pour faire appel d'air, et récupérez 150 à 300 L d'eau potable au purgeur bas.</p>
+          <p style="font-size:13px;color:#e7e5e4;">Ne présumez pas que l’eau du chauffe-eau est potable. Utilisez vos réserves d’eau potable et suivez les consignes des autorités.</p>
         </div>
         <div class="card">
           <div class="card-title">🍲 Cuisson Passive « Marmite Norvégienne » (-70% de gaz)</div>
@@ -516,7 +478,7 @@ pause
       try {
         await (navigator as any).share({
           title: 'LE QG DU SENTINEL — App Mobile Autonome',
-          text: 'Application de survie 100% hors-ligne (Secours, Eau France, Médicaments, Blackout)',
+          text: 'Fiche de poche distincte du QG installable',
           files: [file]
         });
         return;
@@ -632,7 +594,7 @@ pause
               <div className="space-y-2">
                 <p className="text-xs text-stone-200 leading-relaxed">
                   {isFr
-                    ? 'Pourquoi le Wi-Fi local bloquait ? Le pare-feu Windows bloque par défaut les connexions entrantes et les téléphones exigent une adresse HTTPS sécurisée pour installer une application. Scannez ce QR Code HTTPS officiel (en 4G, 5G ou Wi-Fi) :'
+                    ? 'Scannez ce QR code HTTPS officiel avant la coupure pour accéder au QG et préparer son cache.'
                     : 'Scan this official HTTPS QR Code with your phone camera (works on 4G, 5G, or Wi-Fi and supports 1-click PWA install):'}
                 </p>
                 <div className="p-2.5 rounded-lg bg-neutral-950 border border-amber-500/60 font-mono text-xs text-amber-300 font-bold break-all select-all">
@@ -643,23 +605,13 @@ pause
               <div className="space-y-2">
                 <p className="text-xs text-stone-200 leading-relaxed">
                   {isFr
-                    ? 'Pour ouvrir le serveur de ce PC sur votre téléphone en Wi-Fi local, Windows bloque le port 3000 par défaut. Cliquez d’abord sur le bouton ci-dessous pour autoriser le Wi-Fi local dans Windows :'
-                    : 'Windows Firewall blocks port 3000 by default on Wi-Fi. Click below to unlock port 3000:'}
+                    ? 'Le lien local nécessite un serveur déjà configuré sur votre PC et un réseau privé de confiance. Pour installer le QG hors ligne, privilégiez le lien HTTPS.'
+                    : 'Local access requires a configured server on a trusted private network. Use the HTTPS link for offline installation.'}
                 </p>
                 <div className="p-2 rounded-lg bg-neutral-950 border border-sky-600 font-mono text-xs text-sky-300 font-bold break-all select-all">
                   {primaryLanUrl}
                 </div>
-                <button
-                  onClick={handleDownloadFirewallUnblocker}
-                  className="w-full py-2 px-3 rounded-md bg-sky-500 hover:bg-sky-400 text-black font-mono text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
-                >
-                  <ShieldAlert className="w-4 h-4 shrink-0" />
-                  <span>
-                    {isFr
-                      ? 'Débloquer le Pare-Feu Wi-Fi Windows (Script 1-Clic .BAT)'
-                      : 'Unlock Windows Wi-Fi Firewall (.BAT)'}
-                  </span>
-                </button>
+
               </div>
             )}
           </div>
@@ -671,17 +623,17 @@ pause
           <div className="p-4 rounded-xl bg-black border border-emerald-500/60 flex flex-col justify-between gap-3">
             <div className="space-y-1.5">
               <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500 text-black font-bold inline-block">
-                {isFr ? 'LE PLUS SIMPLE · ZÉRO RÉSEAU' : 'EASIEST · ZERO NETWORK'}
+                {isFr ? 'FICHE DE POCHE · EXPÉRIMENTALE' : 'EXPERIMENTAL POCKET REFERENCE'}
               </span>
               <h3 className="text-sm font-bold text-white">
                 {isFr
-                  ? 'Fichier App Mobile Autonome (.HTML)'
-                  : 'Single-File Mobile App (.HTML)'}
+                  ? 'Fiche de poche (.HTML)'
+                  : 'Pocket reference (.HTML)'}
               </h3>
               <p className="text-xs text-stone-300 leading-relaxed">
                 {isFr
-                  ? 'Télécharge une version séparée, sans fiche familiale ni réserves personnelles. Vérifiez dans votre navigateur que le fichier s’ouvre hors ligne.'
-                  : 'Download a separate copy without your family profile or personal supplies. Check that the file opens offline in your browser.'}
+                  ? 'Copie distincte, sans carte intégrée, assistant ni bibliothèque des guides. Aucune donnée personnelle. Vérifiez son ouverture hors ligne.'
+                  : 'Separate reference without map, assistant or guide library; no personal data. Verify offline access.'}
               </p>
             </div>
             <button
@@ -690,7 +642,7 @@ pause
             >
               <Download className="w-4 h-4 shrink-0" />
               <span>
-                {isFr ? 'Télécharger / Partager l’App (.HTML)' : 'Download / Share Mobile App (.HTML)'}
+                {isFr ? 'Télécharger la fiche (.HTML)' : 'Download reference (.HTML)'}
               </span>
             </button>
           </div>

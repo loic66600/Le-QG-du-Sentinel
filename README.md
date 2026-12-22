@@ -57,11 +57,11 @@ Le fond intégré donne des repères géographiques généraux. Il ne garantit n
 4. **📲 Installation sur Téléphone en Cas de Coupure Internet (`Installer sur Téléphone`)**
    - **Application Mobile PWA Hors-Ligne** installable sur l'écran d'accueil Android et iPhone (`manifest.webmanifest` + Service Worker).
    - **Fiche de poche HTML expérimentale** : export distinct, sans données personnelles. Le mode « Carte/Eau » de cet export est une liste de repères et de coordonnées, pas la carte intégrée. L’assistant local et la bibliothèque des 16 guides sont dans l’application installable, pas dans cet export. L’ouverture du HTML sur Android et iPhone reste à tester.
-   - **Partage Wi-Fi Local (`LAN`)** automatique entre le PC et les téléphones du foyer.
+   - **Accès Wi-Fi local (`LAN`)** si un serveur a été configuré sur un réseau privé de confiance.
 
 5. **⚡ Survie Sans Électricité & Résilience Blackout (`Blackout`)**
    - **Check-list Chronologique Interactive (0–15 min · 1h–24h · 72h+)**.
-   - **10 Fiches d'Astuces & Bonnes Pratiques** : récupération des 200 L d'eau potable du chauffe-eau (Cumulus), cuisson passive en *Marmite Norvégienne* (-70 % de gaz), lanterne 360° sur bidon d'eau, chauffage d'hiver (*Tente dans le salon*) & prévention mortelle du Monoxyde de Carbone (CO), toilettes sèches à 2 seaux sans chasse d'eau, pièce de monnaie sur glaçon au congélateur, protection contre les surtensions EDF et batterie 12 V automobile.
+   - **10 Fiches d'Astuces & Bonnes Pratiques** : réserves d’eau et prudence sur l’eau du chauffe-eau, cuisson passive en *Marmite Norvégienne* (-70 % de gaz), lanterne 360° sur bidon d'eau, chauffage d'hiver (*Tente dans le salon*) & prévention mortelle du Monoxyde de Carbone (CO), toilettes sèches à 2 seaux sans chasse d'eau, pièce de monnaie sur glaçon au congélateur, protection contre les surtensions EDF et batterie 12 V automobile.
 
 6. **⚙️ Paramètres, Moniteur Système Temps Réel & Téléchargement Modèles IA (`Paramètres`)**
    - **Moniteur Ressources Système en Temps Réel** : Processeur (CPU), Mémoire RAM, Alimentation/Batterie et État Réseau.

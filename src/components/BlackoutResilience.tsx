@@ -402,8 +402,8 @@ export const BlackoutResilience: React.FC<BlackoutResilienceProps> = ({ language
                     {
                       id: 'p3-cumulus',
                       text: isFr
-                        ? 'Si l’eau du robinet est coupée : couper le disjoncteur du chauffe-eau (Cumulus) et purger ses 150 à 300 Litres d’eau potable par la vanne de vidange basse.'
-                        : 'If tap water stops: shut off hot water tank breaker and drain its 150–300 L of clean water via bottom drain valve.'
+                        ? 'Si l’eau du robinet est coupée, utilisez vos réserves potables et suivez les consignes locales.'
+                        : 'If tap water stops, use stored drinking water and follow local guidance.'
                     },
                     {
                       id: 'p3-toilets',
@@ -468,8 +468,8 @@ export const BlackoutResilience: React.FC<BlackoutResilienceProps> = ({ language
               </div>
               <p className="text-xs text-slate-300 leading-relaxed">
                 {isFr
-                  ? 'Les châteaux d’eau se vident en 12 à 36h sans pompes électriques. ASTUCE MÉCONNUE : Votre ballon d’eau chaude (Cumulus) contient 150 à 300 Litres d’eau potable déjà stockée ! Coupez son disjoncteur, fermez l’arrivée d’eau générale (pour éviter que l’eau ne reparte dans le réseau public), ouvrez un robinet d’eau chaude en haut pour créer un appel d’air, et récupérez l’eau au groupe de sécurité en bas.'
-                  : 'Municipal water towers run dry in 12–36h. PRO TIP: Your domestic hot water tank holds 150 to 300 Liters of clean potable water! Turn off its circuit breaker, shut the main street water valve, open an upstairs hot faucet to let air in, and drain clean water from the bottom valve.'}
+                  ? 'Ne présumez pas que l’eau d’un ballon est potable. Préparez des réserves d’eau potable et suivez les consignes locales.'
+                  : 'Do not assume water in a heater is safe to drink. Prepare drinking water supplies and follow local guidance.'}
               </p>
             </div>
 
@@ -668,7 +668,7 @@ export const BlackoutResilience: React.FC<BlackoutResilienceProps> = ({ language
               [FICHE RÉSUMÉE N°1 : GESTES D’URGENCE VITALE & CHECK-LIST BLACKOUT SANS COURANT]
             </div>
             <div>• 0–15 MIN BLACKOUT : Remplir baignoire/bidons immédiatement · Débrancher appareils sensibles (laisser 1 lampe témoin) · Débrayer portail électrique.</div>
-            <div>• EAU DU CHAUFFE-EAU (CUMULUS) : Couper disjoncteur cumulus + fermer vanne rue + ouvrir robinet chaud étage = 150 à 300 L d’eau potable au purgeur bas.</div>
+            <div>• EAU DU CHAUFFE-EAU : Potabilité non garantie ; utiliser les réserves d’eau potable.</div>
             <div>• EAU SAUVAGE / BRUTE : Décantation 2h + Filtre sable/charbon + Ébullition franche 60s (ou 2 gouttes Javel 2,6% sans parfum par Litre, repos 30 min).</div>
             <div>• CUISSON MARMITE NORVÉGIENNE : Ébullition 2 min couvercle fermé puis isoler la casserole dans une glacière/couette = 70% d’économie de gaz.</div>
             <div>• CHAUFFAGE & DANGER CO : Monter une tente dans la plus petite pièce au Sud. JAMAIS de brasero/barbecue/groupe électrogène à l’intérieur (Monoxyde de carbone mortel).</div>

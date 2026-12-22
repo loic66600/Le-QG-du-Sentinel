@@ -6,14 +6,14 @@ Cette branche est destinée à la recette. Ne pas publier ni utiliser de donnée
 - Compilation du code React courant, cache d’application versionné et vérifié, préparation avant la coupure dans le README.
 - Fond administratif de la France métropolitaine et d’outre-mer intégré (pas d’itinéraires ni de rues détaillées). Carte en ligne facultative. Les repères ne garantissent pas la disponibilité des lieux ni la potabilité de l’eau.
 - Fiche familiale effaçable sur l’appareil, sans transmission automatique à l’IA ; export JSON sans la fiche par défaut. La copie HTML autonome n’emporte pas les données personnelles.
-- Publication séparée du build : le workflow modifié ne déploie que sur lancement manuel depuis main. Ne pas lancer ce déploiement pendant la revue.
+- Publication séparée du build : lancement manuel depuis main ou push sur main portant le marqueur explicite [publish-qg]. Aucun autre push ne publie.
 
 ## À vérifier avant validation
 1. Construire avec Node 24 : `npm ci`, `npm run lint`, `npm run build`.
 2. Tester le résultat compilé en HTTPS sur Chrome Android et Safari iPhone : ouvrir avec réseau, préparer le hors-ligne, passer en mode avion, fermer puis rouvrir ; constater le résultat pour l’accueil, la carte, les fiches, les réserves et l’assistant local.
 3. Décider du livrable du pack avant la recette commerciale. L’export HTML actuel est une fiche de poche à cinq onglets : repères sous forme de liste, sans fond de carte, sans assistant local ni bibliothèque des 16 guides. Le fait qu’il s’ouvre hors connexion ne prouve pas qu’il contient les fonctions de l’application installable.
 4. Vérifier séparément les guides intégrés en mode avion, les PDF achevés dans Fichiers et les archives ZIM déjà téléchargées dans Kiwix. Le catalogue externe exige une connexion. Relire les fiches de secours et les références des repères. Le QG est un outil de préparation, pas un service d’urgence ni un avis médical. Aucun modèle génératif n’est intégré ; la carte détaillée demande une connexion.
-5. Signaler les écarts qui empêchent l’utilisation en mode avion. Pas de version commerciale annoncée ni de fusion avant revue.
+5. Signaler les écarts qui empêchent l’utilisation en mode avion. Pas de version commerciale annoncée avant revue sur les appareils réels.
 
 Revue Muse : accord sur l’orientation générale, pas de feu vert pour main tant que l’application installable et le fichier autonome du pack n’ont pas été testés séparément sur Android et iPhone. Consigner appareil, navigateur, étapes et résultat.
 
@@ -26,4 +26,7 @@ Revue Muse : accord sur l’orientation générale, pas de feu vert pour main ta
 | HTML du ZIP, Android | Extraire le fichier exact, ouvrir depuis Fichiers en mode avion | Onglets réellement interactifs ; vérifier le périmètre annoncé, pas seulement le titre |
 | HTML du ZIP, iPhone | Extraire le fichier exact, ouvrir depuis Fichiers en mode avion | Même vérification ; noter si seul un aperçu s’affiche |
 
-Noter l’appareil, la version du système, le navigateur, le commit ou l’artefact exact et le résultat. Utiliser uniquement des données fictives. Ne pas fusionner pour obtenir une prévisualisation.
+Noter l’appareil, la version du système, le navigateur, le commit ou l’artefact exact et le résultat. Utiliser uniquement des données fictives. La mise en production technique demandée le 22 décembre ne valide pas les essais sur appareils physiques ni le pack commercial.
+
+## Finalisation du 22 décembre 2026
+Les posologies non relues renvoient à la notice et au professionnel de santé ; une absence d’alerte dans le comparateur n’est pas une garantie. L’eau du chauffe-eau n’est pas présumée potable. La fiche de poche HTML est explicitement distinguée du QG installable ; le script d’ouverture générale du pare-feu a été retiré. Aucune validation médicale exhaustive, ni test réel Android/iPhone, ni livraison commerciale ne sont revendiqués.

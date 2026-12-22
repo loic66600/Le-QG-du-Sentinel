@@ -155,13 +155,13 @@ export const DrugReferenceModule: React.FC<{ language: Language }> = ({ language
             <div>
               <div className="font-bold">
                 {isFr
-                  ? 'Aucune interaction critique directe détectée entre ces molécules.'
-                  : 'No direct critical interaction detected between these medications.'}
+                  ? 'Aucune alerte dans cette liste limitée : cela ne garantit pas la compatibilité.'
+                  : 'No warning in this limited list; compatibility is not established.'}
               </div>
               <div className="text-[11px] text-emerald-300/80 mt-0.5">
                 {isFr
-                  ? 'Vérifiez toujours les contre-indications individuelles (hydratation, grossesse, âge) dans la fiche ci-dessous.'
-                  : 'Always verify individual contraindications below.'}
+                  ? 'Faites confirmer toute association par le médecin ou le pharmacien.'
+                  : 'Ask a clinician or pharmacist to check combinations.'}
               </div>
             </div>
           </div>
